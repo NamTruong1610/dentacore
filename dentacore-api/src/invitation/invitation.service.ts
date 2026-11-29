@@ -35,7 +35,7 @@ export class InvitationService {
     return `http://localhost:3000/invite/accept#token=${rawToken}`
   }
 
-  async inviteEmployee(email: string) {
+  async inviteEmployee(issuerId: string, email: string) {
 
     // A repo function returns the number of users with matching primary email or secondary email.
     // If multiple users are found, throws exception because we can't send the invite link to accounts with duplicate email
@@ -45,22 +45,22 @@ export class InvitationService {
 
     await this.txHost.withTransaction(
       async () => {
-        const employeeRecords = await this.employeeService.findUninvitedByEmail(email)
-        if (employeeRecords.length > 1) {
-          throw new ConflictException('Users with duplicate email found')
+        const employeeRecord = await this.employeeService.findUninvitedByEmail(email)
+        if (!employeeRecord) {
+          throw new NotFoundException('User not found')
         }
-        const employee = employeeRecords[0];
-        if (!employee) throw new NotFoundException('User not found');
-        const invited = await this.employeeService.markInvited(employeeRecords[0].id)
+        const invited = await this.employeeService.markInvited(employeeRecord.id)
         if (!invited) throw new ConflictException('Employee already invited or removed');
+
+        const issuerRecord = await this.employeeService.findActiveByEmployeeId(issuerId)
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
-          key: employee.id,
+          key: employeeRecord.id,
           payload: {
-            employeeId: employee.id,
+            employeeId: employeeRecord.id,
             email,
-            employeeNumber: employee.employeeNumber,
-            issuerNationalId: 'request-user-id-placeholder'
+            employeeNumber: employeeRecord.employeeNumber,
+            issuerNationalId: issuerRecord.nationalId
           },
         });
       }

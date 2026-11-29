@@ -78,17 +78,13 @@ export class EmployeeRepository {
 
   // Check if the email is valid: Found at least one employee with matching primary email or secondary email in emal list who's not deleted and not yet invited
   async findUninvitedByEmail(email: string) {
-    return await this.txHost.tx.employee.findMany({
-      select: { id: true },
+    return await this.txHost.tx.employee.findFirst({
+      select: { id: true, employeeNumer: true },
       where: {
-        OR: [
-          { primaryEmail: { equals: email, mode: 'insensitive' } },
-          { emails: { some: { email: { equals: email, mode: 'insensitive' } } } },
-        ],
+        primaryEmail: email,
         deletedAt: null,
         inviteStatus: InviteStatus.UNINVITED,
       },
-      take: 2,
     });
   }
 
@@ -133,6 +129,21 @@ export class EmployeeRepository {
       select: {
         id: true,
         primaryEmail: true
+      },
+      where: {
+        id: employeeId,
+        deletedAt: null,
+        inviteStatus: InviteStatus.INVITED,
+        activeStatus: ActiveStatus.ACTIVE
+      }
+    })
+  }
+
+  async findActiveEmployeeWithNationalById(employeeId: string) {
+    return await this.txHost.tx.employee.findFirst({
+      select: {
+        id: true,
+        nationalId: true
       },
       where: {
         id: employeeId,

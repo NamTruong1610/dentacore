@@ -6,13 +6,12 @@ model Employee {
   firstName           String
   middleName          String?
   lastName            String
-  primaryEmail        String
+  primaryEmail        String?              @unique
   inviteStatus        InviteStatus         @default(UNINVITED)
   activeStatus        ActiveStatus         @default(INACTIVE)
   addresses           Address[]
   mfaCredentials      MfaCredentials?
   phones              Phone[]
-  emails              Email[]
   inviteTokens        InviteToken[]
   passwordResetTokens PasswordResetToken[]
 
