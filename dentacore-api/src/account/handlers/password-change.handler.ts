@@ -16,7 +16,7 @@ export class PasswordChangeEmailHandler {
 
   // middleware: { mount: true } sets up the context for HTTP requests only. Outbox handlers don’t arrive through HTTP. If you get a “no active CLS context” error in the handler, add @UseCls() to handle()
   @OnOutboxMessage('password-change.success', { consumer: 'password-change-email' })
-  async handleInvite(
+  async handlePasswordChanged(
     msg: {
       employeeId: string
     },

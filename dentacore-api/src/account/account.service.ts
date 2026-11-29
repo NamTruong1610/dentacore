@@ -4,12 +4,12 @@ import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
-import { isSea } from 'node:sea';
 import { PasswordResetService } from '../password-reset/password-reset.service.js';
 import { Outbox } from '@nestjs/outbox';
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
+import { MfaService } from '../mfa/mfa.service.js';
 
 @Injectable()
 export class AccountService {
@@ -20,6 +20,7 @@ export class AccountService {
     private readonly passwordResetService: PasswordResetService,
     private readonly mailService: MailService,
     private readonly sessionStore: SessionStore,
+    private readonly mfaService: MfaService,
     private readonly outbox: Outbox<Prisma.TransactionClient>
   ) { }
 
@@ -28,7 +29,7 @@ export class AccountService {
       throw new BadRequestException('Passwords do not match')
     }
 
-    const employeeRecord = await this.employeeService.findActiveEmployeeByWithPassword(employeeId)
+    const employeeRecord = await this.employeeService.findActiveEmployeeWithPassword(employeeId)
 
     if (!employeeRecord) {
       throw new NotFoundException('Employee not found')
@@ -46,6 +47,12 @@ export class AccountService {
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
     await this.txHost.withTransaction(
       async () => {
+        const isVerifiedOtp = await this.mfaService.verifyAndClaim(employeeId, changePasswordDto.otp)
+
+        if (!isVerifiedOtp) {
+          throw new BadRequestException('Invalid OTP')
+        }
+
         const isSaved = await this.employeeService.saveNewPassword(employeeId, newPasswordHash)
 
         if (!isSaved) {

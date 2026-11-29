@@ -7,10 +7,12 @@ import { MailModule } from '../mail/mail.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { MfaModule } from '../mfa/mfa.module.js';
 import { EmployeeModule } from '../employee/employee.module.js';
+import { PasswordResetModule } from '../password-reset/password-reset.module.js';
+import { PasswordChangeEmailHandler } from './handlers/password-change.handler.js';
 
 @Module({
   controllers: [AccountController],
-  providers: [AccountService, AccountRepository],
-  imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule]
+  providers: [AccountService, AccountRepository, PasswordChangeEmailHandler],
+  imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule, PasswordResetModule]
 })
 export class AccountModule {}

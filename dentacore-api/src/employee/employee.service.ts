@@ -34,7 +34,7 @@ export class EmployeeService {
     return await this.employeeRepo.findActiveEmployeeById(employeeId)
   }
 
-  async findActiveEmployeeByWithPassword(employeeId: string) {
+  async findActiveEmployeeWithPassword(employeeId: string) {
     return await this.employeeRepo.findActiveEmployeeByIdWithPassword(employeeId)
   }
 
