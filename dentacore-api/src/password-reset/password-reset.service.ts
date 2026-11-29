@@ -129,4 +129,8 @@ export class PasswordResetService {
   async confirmResetSuccess(msg: { email: string }) {
     await this.mailService.sendPasswordResetSuccess(msg.email)
   }
+
+  async revokeAllActiveTokens(employeeId: string) {
+    await this.passwordResetRepo.revokeAllActive(employeeId)
+  }
 }

@@ -20,6 +20,7 @@ import { RedisModule } from './redis/redis.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { RbacModule } from './rbac/rbac.module.js';
 import { PasswordResetModule } from './password-reset/password-reset.module.js';
+import { AccountModule } from './account/account.module.js';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { PasswordResetModule } from './password-reset/password-reset.module.js';
     RedisModule,
     RbacModule,
     PasswordResetModule,
+    AccountModule,
   ],
   controllers: [AppController],
   providers: [

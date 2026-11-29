@@ -12,6 +12,7 @@ import { AuthModule } from '../auth/auth.module.js';
 @Module({
   controllers: [PasswordResetController],
   providers: [PasswordResetService, PasswordResetRepository, PasswordResetEmailHandler],
-  imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule]
+  imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule],
+  exports: [PasswordResetService]
 })
 export class PasswordResetModule {}
