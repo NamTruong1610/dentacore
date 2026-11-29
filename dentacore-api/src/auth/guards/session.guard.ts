@@ -34,7 +34,8 @@ export class SessionGuard implements CanActivate {
 
     // Set request.user
     request.user = {
-      id: parsedPayload.id
+      id: parsedPayload.id,
+      sessionIdHash
     }
 
     return true;
