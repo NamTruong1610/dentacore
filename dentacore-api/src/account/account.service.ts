@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ChangePasswordDto } from './dtos/change-password.dto.js';
 import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -32,16 +32,20 @@ export class AccountService {
     const employeeRecord = await this.employeeService.findActiveEmployeeWithPassword(employeeId)
 
     if (!employeeRecord) {
-      throw new NotFoundException('Employee not found')
+      throw new UnauthorizedException()
     }
 
-    const [isMatched, isCorrectPassword] = await Promise.all([
-      this.passwordHasher.compare(changePasswordDto.newPassword, employeeRecord.passwordHash),
-      this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
-    ])
+    const isCorrectPassword = await this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
 
-    if (isMatched || !isCorrectPassword) {
+
+    if (!isCorrectPassword) {
       throw new UnauthorizedException('Invalid password')
+    }
+
+    const isMatched = await this.passwordHasher.compare(changePasswordDto.newPassword, employeeRecord.passwordHash)
+
+    if (isMatched) {
+      throw new BadRequestException('New password must not match old password')
     }
 
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
@@ -56,7 +60,7 @@ export class AccountService {
         const isSaved = await this.employeeService.saveNewPassword(employeeId, newPasswordHash)
 
         if (!isSaved) {
-          throw new BadRequestException()
+          throw new ConflictException()
         }
 
         await this.passwordResetService.revokeAllActiveTokens(employeeId)
