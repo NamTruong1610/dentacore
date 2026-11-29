@@ -143,6 +143,22 @@ export class EmployeeRepository {
     })
   }
 
+  async findActiveEmployeeByIdWithPassword(employeeId: string) {
+    return await this.txHost.tx.employee.findFirst({
+      select: {
+        id: true,
+        primaryEmail: true,
+        passwordHash: true
+      },
+      where: {
+        id: employeeId,
+        deletedAt: null,
+        inviteStatus: InviteStatus.INVITED,
+        activeStatus: ActiveStatus.ACTIVE
+      }
+    })
+  }
+
   async markInvited(id: string) {
     const { count } = await this.txHost.tx.employee.updateMany({
       where: { id, inviteStatus: InviteStatus.UNINVITED, deletedAt: null },

@@ -149,5 +149,21 @@ export class SessionStore {
       await this.redis.srem(RedisKeys.userSessions(employeeId), expiredSessionHashes);
     }
   }
+
+  async revokeAllExceptCurrent(employeeId: string, sessionIdHash: string) {
+    const sessionIdHashes = await this.redis.smembers(RedisKeys.userSessions(employeeId))
+    if (sessionIdHashes.length === 0) return
+
+    const tx = this.redis.multi()
+    for (const sid of sessionIdHashes) {
+      if (sid !== sessionIdHash) {
+        tx.del(RedisKeys.session(sid))
+        tx.srem(RedisKeys.userSessions(employeeId), sid)
+      }
+    }
+    
+    const results = await tx.exec()
+    this.redisUtils.assertExecOk(results, `revoke all sessions except current`)
+  }
 }
 

@@ -16,12 +16,12 @@ export class InviteEmailHandler {
   // middleware: { mount: true } sets up the context for HTTP requests only. Outbox handlers don’t arrive through HTTP. If you get a “no active CLS context” error in the handler, add @UseCls() to handle()
   @OnOutboxMessage('employee.invited', { consumer: 'invite-email' })
   async handleInvite(
-    msg: { 
+    msg: {
       employeeId: string,
-      email: string, 
-      issuerNationalId: 
-      string, 
-      employeeNumber: string 
+      email: string,
+      issuerNationalId:
+      string,
+      employeeNumber: string
     },
     ctx: OutboxHandlerContext<Prisma.TransactionClient>
   ) {

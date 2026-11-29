@@ -1,0 +1,80 @@
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { ChangePasswordDto } from './dtos/change-password.dto.js';
+import { EmployeeService } from '../employee/employee.service.js';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
+import { isSea } from 'node:sea';
+import { PasswordResetService } from '../password-reset/password-reset.service.js';
+import { Outbox } from '@nestjs/outbox';
+import { Prisma } from '../generated/prisma/client.js';
+import { MailService } from '../mail/mail.service.js';
+import { SessionStore } from '../auth/stores/session.store.js';
+
+@Injectable()
+export class AccountService {
+  constructor(
+    private readonly employeeService: EmployeeService,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly passwordHasher: PasswordHasher,
+    private readonly passwordResetService: PasswordResetService,
+    private readonly mailService: MailService,
+    private readonly sessionStore: SessionStore,
+    private readonly outbox: Outbox<Prisma.TransactionClient>
+  ) { }
+
+  async changePassword(employeeId: string, sessionIdHash: string, changePasswordDto: ChangePasswordDto) {
+    if (changePasswordDto.newPassword !== changePasswordDto.retypedPassword) {
+      throw new BadRequestException('Passwords do not match')
+    }
+
+    const employeeRecord = await this.employeeService.findActiveEmployeeByWithPassword(employeeId)
+
+    if (!employeeRecord) {
+      throw new NotFoundException('Employee not found')
+    }
+
+    const [isMatched, isCorrectPassword] = await Promise.all([
+      this.passwordHasher.compare(changePasswordDto.newPassword, employeeRecord.passwordHash),
+      this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
+    ])
+
+    if (isMatched || !isCorrectPassword) {
+      throw new UnauthorizedException('Invalid password')
+    }
+
+    const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
+    await this.txHost.withTransaction(
+      async () => {
+        const isSaved = await this.employeeService.saveNewPassword(employeeId, newPasswordHash)
+
+        if (!isSaved) {
+          throw new BadRequestException()
+        }
+
+        await this.passwordResetService.revokeAllActiveTokens(employeeId)
+
+        await this.outbox.add(
+          this.txHost.tx,
+          {
+            topic: 'password-change.success',
+            key: employeeId,
+            payload: {
+              employeeId
+            }
+          }
+        )
+      }
+    )
+    this.outbox.notify()
+    await this.sessionStore.revokeAllExceptCurrent(employeeId, sessionIdHash)
+  }
+
+  async sendPasswordChangeSuccessEmail(msg: { employeeId: string }) {
+    const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
+
+    if (!employeeRecord) return
+
+    await this.mailService.sendPasswordChanged(employeeRecord.primaryEmail)
+  }
+}
