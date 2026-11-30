@@ -10,7 +10,7 @@ export class AdminController {
   ) {}
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Patch(':id/email')
+  @Patch('employees/:id/email')
   @HttpCode(HttpStatus.OK)
   async changeEmail(
     @Param('id', ParseUUIDPipe) id: string,
@@ -20,7 +20,7 @@ export class AdminController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put(':id/deactivate')
+  @Put('employees/:id/deactivate')
   @HttpCode(HttpStatus.OK)
   async deactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe ) id: string,
@@ -29,7 +29,7 @@ export class AdminController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put(':id/revoke')
+  @Put('employees/:id/revoke')
   @HttpCode(HttpStatus.OK)
   async revokeInviteAndPasswordResetTokens(
     @Param('id', ParseUUIDPipe) id: string
@@ -38,7 +38,7 @@ export class AdminController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put(':id/reactivate')
+  @Put('employees/:id/reactivate')
   @HttpCode(HttpStatus.OK)
   async reactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe) id: string,
