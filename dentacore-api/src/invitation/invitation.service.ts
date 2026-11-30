@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
@@ -53,6 +53,9 @@ export class InvitationService {
         if (!invited) throw new ConflictException('Employee already invited or removed');
 
         const issuerRecord = await this.employeeService.findActiveWithNationalId(issuerId)
+
+        if (!issuerRecord) throw new UnauthorizedException()
+          
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
           key: employeeRecord.id,
