@@ -51,8 +51,8 @@ export class PasswordResetRepository {
     return count === 1
   }
 
-  async revokeAllActive(employeeId: string) {
-    return await this.txHost.tx.passwordResetToken.updateMany({
+  async revokeActive(employeeId: string) {
+   return await this.txHost.tx.passwordResetToken.updateMany({
       where: { 
         employeeId, 
         consumedAt: null, 

@@ -34,6 +34,10 @@ export class EmployeeService {
     return await this.employeeRepo.findActiveEmployeeById(employeeId)
   }
 
+  async findActiveWithNationalId(employeeId: string) {
+    return await this.employeeRepo.findActiveEmployeeWithNationalById(employeeId)
+  }
+
   async findActiveEmployeeWithPassword(employeeId: string) {
     return await this.employeeRepo.findActiveEmployeeByIdWithPassword(employeeId)
   }
@@ -49,5 +53,21 @@ export class EmployeeService {
 
   async saveNewPassword(id: string, passwordHash: string) {
     return await this.employeeRepo.updateNewPassword(id, passwordHash)
+  }
+
+  async changePrimaryEmail(id: string, oldEmail: string, newEmail: string) {
+    return await this.employeeRepo.updateNewEmail(id, oldEmail, newEmail)
+  }
+
+  async findActiveWithTokens(id: string) {
+    return await this.employeeRepo.findActiveEmployeeWithActiveTokens(id)
+  }
+
+  async deactivateAccount(employeeId: string) {
+    return this.employeeRepo.deactivateEmployeeById(employeeId)
+  }
+
+  async reactivateAccount(employeeId: string) {
+    return this.employeeRepo.reactivateEmployeeById(employeeId)
   }
 }

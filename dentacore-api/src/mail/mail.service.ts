@@ -3,18 +3,26 @@ import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+
 
 @Injectable()
 export class MailService {
   private readonly transporter: Transporter;
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private maskEmail(email: string): string {
+    const [local, domain] = email.split('@');
+    if (!domain) return '***';
+    const visible = local.slice(0, Math.min(2, local.length - 1));
+    return `${visible}${'*'.repeat(Math.max(local.length - visible.length, 1))}@${domain}`;
+  }
 
   constructor(private readonly config: ConfigService) {
     this.transporter = createTransport({
@@ -29,9 +37,9 @@ export class MailService {
   }
 
   async sendInvite(to: string, inviteUrl: string, employeeNo: string): Promise<void> {
-    const name = escapeHtml(to);
-    const number = escapeHtml(employeeNo);
-    const url = escapeHtml(inviteUrl);
+    const name = this.escapeHtml(to);
+    const number = this.escapeHtml(employeeNo);
+    const url = this.escapeHtml(inviteUrl);
     await this.transporter.sendMail({
       from: this.config.getOrThrow<string>('MAIL_FROM'),
       to,
@@ -66,8 +74,8 @@ export class MailService {
     resetUrl: string,
     expiresInMinutes: number,
   ): Promise<void> {
-    const name = escapeHtml(to);
-    const url = escapeHtml(resetUrl);
+    const name = this.escapeHtml(to);
+    const url = this.escapeHtml(resetUrl);
     await this.transporter.sendMail({
       from: this.config.getOrThrow<string>('MAIL_FROM'),
       to,
@@ -93,7 +101,7 @@ export class MailService {
   }
 
   async sendPasswordResetSuccess(to: string) {
-    const name = escapeHtml(to);
+    const name = this.escapeHtml(to);
     await this.transporter.sendMail({
       from: this.config.getOrThrow<string>('MAIL_FROM'),
       to,
@@ -118,7 +126,7 @@ export class MailService {
   }
 
   async sendPasswordChanged(to: string): Promise<void> {
-    const name = escapeHtml(to);
+    const name = this.escapeHtml(to);
     await this.transporter.sendMail({
       from: this.config.getOrThrow<string>('MAIL_FROM'),
       to,
@@ -138,6 +146,58 @@ export class MailService {
         For your security, you have been signed out on all other devices.</p>
         <p>If you made this change, no further action is needed.<br>
         If you didn't, <strong>contact your clinic administrator immediately</strong> so they can lock your account.</p>
+      `,
+    });
+  }
+
+  async sendEmailChangedToOldAddress(to: string, newEmail: string): Promise<void> {
+    const name = this.escapeHtml(to);
+    const masked = this.maskEmail(newEmail);
+    const maskedHtml = this.escapeHtml(masked);
+    await this.transporter.sendMail({
+      from: this.config.getOrThrow<string>('MAIL_FROM'),
+      to,
+      subject: 'The email address on your Dentacore account was changed',
+      text: [
+        `Hi ${to},`,
+        '',
+        `Your clinic administrator changed the email address on your Dentacore account to ${masked}.`,
+        'From now on, account emails such as password-reset links will go to the new address, not this one.',
+        '',
+        'If you asked for this change, no further action is needed.',
+        "If you didn't, contact your clinic administrator immediately.",
+      ].join('\n'),
+      html: `
+        <p>Hi ${name},</p>
+        <p>Your clinic administrator changed the email address on your Dentacore account to <strong>${maskedHtml}</strong>.<br>
+        From now on, account emails such as password-reset links will go to the new address, not this one.</p>
+        <p>If you asked for this change, no further action is needed.<br>
+        If you didn't, <strong>contact your clinic administrator immediately</strong>.</p>
+      `,
+    });
+  }
+
+  async sendEmailChangedToNewAddress(to: string): Promise<void> {
+    const name = this.escapeHtml(to);
+    await this.transporter.sendMail({
+      from: this.config.getOrThrow<string>('MAIL_FROM'),
+      to,
+      subject: 'This is now the email address for your Dentacore account',
+      text: [
+        `Hi ${to},`,
+        '',
+        'Your clinic administrator set this address as the email for your Dentacore account.',
+        'Account emails such as password-reset links will be sent here from now on.',
+        '',
+        'Your password, authenticator app and employee number have not changed.',
+        "If you don't work at this clinic or weren't expecting this, contact the clinic administrator.",
+      ].join('\n'),
+      html: `
+        <p>Hi ${name},</p>
+        <p>Your clinic administrator set this address as the email for your Dentacore account.<br>
+        Account emails such as password-reset links will be sent here from now on.</p>
+        <p>Your password, authenticator app and employee number have not changed.<br>
+        If you don't work at this clinic or weren't expecting this, contact the clinic administrator.</p>
       `,
     });
   }

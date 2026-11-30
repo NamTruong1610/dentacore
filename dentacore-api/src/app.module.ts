@@ -21,6 +21,7 @@ import { validateEnv } from './config/env.validation.js';
 import { RbacModule } from './rbac/rbac.module.js';
 import { PasswordResetModule } from './password-reset/password-reset.module.js';
 import { AccountModule } from './account/account.module.js';
+import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { AccountModule } from './account/account.module.js';
     RbacModule,
     PasswordResetModule,
     AccountModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

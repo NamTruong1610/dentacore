@@ -84,8 +84,9 @@ export class AccountService {
   async sendPasswordChangeSuccessEmail(msg: { employeeId: string }) {
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
-    if (!employeeRecord) return
+    if (!employeeRecord || !employeeRecord.primaryEmail) return
 
     await this.mailService.sendPasswordChanged(employeeRecord.primaryEmail)
   }
+
 }
