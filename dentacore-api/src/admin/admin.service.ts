@@ -29,13 +29,14 @@ export class AdminService {
         // Check if the employee has active password reset or invite tokens
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)
 
+        if (!employeeWithTokenCounts) {
+          throw new NotFoundException('Employee not found')
+        }
+
         if (employeeWithTokenCounts.primaryEmail !== changeEmailDto.oldEmail) {
           throw new BadRequestException('Invalid current email')
         }
 
-        if (!employeeWithTokenCounts) {
-          throw new NotFoundException('Employee not found')
-        }
         if (employeeWithTokenCounts._count.inviteTokens > 0) {
           throw new ConflictException('Active invite token')
         }
@@ -97,13 +98,13 @@ export class AdminService {
   async deactivateEmployeeAccount(employeeId: string) {
     await this.txHost.withTransaction(
       async () => {
-        await this.sessionStore.revokeAll(employeeId)
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
           throw new ConflictException('Failed to deactivate account')
         }
       }
     )
+    await this.sessionStore.revokeAll(employeeId)
   }
 
   async reactivateEmployeeAccount(employeeId: string) {

@@ -180,7 +180,7 @@ export class EmployeeRepository {
                 consumedAt: null,
                 revokedAt: null,
                 expiresAt: {
-                  gt: Date.now()
+                  gt: new Date()
                 }
               }
             },
@@ -189,7 +189,7 @@ export class EmployeeRepository {
                 consumedAt: null,
                 revokedAt: null,
                 expiresAt: {
-                  gt: Date.now()
+                  gt: new Date()
                 }
               }
             }
@@ -234,7 +234,6 @@ export class EmployeeRepository {
           id, 
           primaryEmail: oldEmail,
           deletedAt: null,
-          inviteStatus: InviteStatus.INVITED
         },
         data: {
           primaryEmail: newEmail

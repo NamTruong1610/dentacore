@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { ChangeEmailDto } from './dtos/change-email.dto.js';
 import { AdminService } from './admin.service.js';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
@@ -9,39 +9,39 @@ export class AdminController {
     private readonly adminService: AdminService
   ) {}
 
-  @RequirePermission('change', 'employee')
-  @Patch()
+  @RequirePermission('UPDATE', 'EMPLOYEE')
+  @Patch(':id/email')
   @HttpCode(HttpStatus.OK)
   async changeEmail(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() changeEmailDto: ChangeEmailDto
   ) {
     return this.adminService.changePrimaryEmail(id, changeEmailDto)
   }
 
-  @RequirePermission('change', 'employee')
+  @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put(':id/deactivate')
   @HttpCode(HttpStatus.OK)
   async deactivateEmployeeAccount(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe ) id: string,
   ) {
     return this.adminService.deactivateEmployeeAccount(id)
   }
 
-  @RequirePermission('change', 'employee')
+  @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put(':id/revoke')
   @HttpCode(HttpStatus.OK)
   async revokeInviteAndPasswordResetTokens(
-    @Param('id') id: string
+    @Param('id', ParseUUIDPipe) id: string
   ) {
     return this.adminService.revokeInviteAndPasswordResetTokens(id)
   }
 
-  @RequirePermission('change', 'employee')
+  @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put(':id/reactivate')
   @HttpCode(HttpStatus.OK)
   async reactivateEmployeeAccount(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.adminService.reactivateEmployeeAccount(id)
   }
