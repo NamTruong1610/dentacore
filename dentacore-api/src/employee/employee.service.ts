@@ -63,10 +63,6 @@ export class EmployeeService {
     return await this.employeeRepo.findActiveEmployeeWithActiveTokens(id)
   }
 
-  async findActiveByEmail(email: string) {
-    return this.employeeRepo.findActiveEmployeeByEmail(email)
-  }
-
   async deactivateAccount(employeeId: string) {
     return this.employeeRepo.deactivateEmployeeById(employeeId)
   }
