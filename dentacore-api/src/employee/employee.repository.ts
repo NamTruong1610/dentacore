@@ -170,11 +170,98 @@ export class EmployeeRepository {
     })
   }
 
+  async findActiveEmployeeWithActiveTokens(employeeId: string) {
+    return await this.txHost.tx.employee.findFirst({
+      select: {
+        _count: {
+          select: { 
+            inviteTokens: true,
+            passwordResetTokens: true 
+          },
+        },
+        id: true,
+        primaryEmail: true
+      },
+      where: {
+        id: employeeId,
+        deletedAt: null,
+        activeStatus: ActiveStatus.ACTIVE
+      }
+    })
+  }
+
+  async findActiveEmployeeByEmail(primaryEmail: string) {
+    return await this.txHost.tx.employee.findFirst({
+      select: {
+        id: true,
+      },
+      where: {
+        primaryEmail,
+        deletedAt: null,
+        activeStatus: ActiveStatus.ACTIVE,
+        inviteStatus: InviteStatus.INVITED
+      }
+    })
+  }
+
   async markInvited(id: string) {
     const { count } = await this.txHost.tx.employee.updateMany({
       where: { id, inviteStatus: InviteStatus.UNINVITED, deletedAt: null },
       data: { inviteStatus: InviteStatus.INVITED },
     });
     return count === 1;
+  }
+
+  async updateNewEmail(id: string, newEmail: string) {
+    try {
+      return await this.txHost.tx.employee.update({
+        where: {
+          id, deletedAt: null,
+          activeStatus: ActiveStatus.ACTIVE,
+          inviteStatus: InviteStatus.INVITED
+        },
+        data: {
+          primaryEmail: newEmail
+        }
+      })
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        // The .code property can be accessed in a type-safe manner
+        if (error.code === "P2002") {
+          const fields = (error.meta?.target as string[])?.join(', ');
+          throw new ConflictException(`Email ${newEmail} already in use`);
+        }
+      }
+      throw error;
+    }
+
+  }
+
+  async deactivateEmployeeById(id: string) {
+    const { count } = await this.txHost.tx.employee.updateMany({
+      data: {
+        activeStatus: ActiveStatus.DEACTIVATED
+      },
+      where: {
+        id,
+        activeStatus: ActiveStatus.ACTIVE,
+        deletedAt: null
+      }
+    })
+    return count === 1
+  }
+
+  async reactivateEmployeeById(id: string) {
+    const { count } = await this.txHost.tx.employee.updateMany({
+      data: {
+        activeStatus: ActiveStatus.ACTIVE
+      },
+      where: {
+        id,
+        activeStatus: ActiveStatus.DEACTIVATED,
+        deletedAt: null
+      }
+    })
+    return count === 1
   }
 }

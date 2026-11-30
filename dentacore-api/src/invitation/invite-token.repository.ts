@@ -47,4 +47,14 @@ export class InviteTokenRepository {
     return count === 1
   }
 
+  async revokeAllByEmployeeId(employeeId: string) {
+    const { count } = await this.txHost.tx.inviteToken.updateMany({
+      where: { employeeId, revokedAt: null, consumedAt: null },
+      data: {
+        revokedAt: new Date()
+      }
+    })
+    return count === 1
+  }
+
 }

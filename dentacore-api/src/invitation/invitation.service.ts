@@ -171,4 +171,8 @@ export class InvitationService {
     await this.pendingInvitationStore.delete(inviteTokenHash);
   }
 
+  async revokeAllActiveInviteTokens(employeeId: string) {
+    return await this.inviteTokenRepo.revokeAllByEmployeeId(employeeId)
+  }
+
 }

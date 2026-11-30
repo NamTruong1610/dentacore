@@ -57,7 +57,7 @@ export class PasswordResetService {
 
     if (!employeeRecord) return
 
-    await this.passwordResetRepo.revokeAllActive(employeeRecord.id)
+    await this.passwordResetRepo.revokeActive(employeeRecord.id)
 
     const rawToken = this.tokenService.generate();
     await this.passwordResetRepo.createToken(msg.employeeId, employeeRecord.primaryEmail, this.tokenService.digest(rawToken), new Date(Date.now() + this.PASSWORD_RESET_TOKEN_DURATION))
@@ -131,6 +131,6 @@ export class PasswordResetService {
   }
 
   async revokeAllActiveTokens(employeeId: string) {
-    await this.passwordResetRepo.revokeAllActive(employeeId)
+    return await this.passwordResetRepo.revokeActive(employeeId)
   }
 }

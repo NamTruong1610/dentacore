@@ -54,4 +54,24 @@ export class EmployeeService {
   async saveNewPassword(id: string, passwordHash: string) {
     return await this.employeeRepo.updateNewPassword(id, passwordHash)
   }
+
+  async changePrimaryEmail(id: string, newEmail: string) {
+    return await this.employeeRepo.updateNewEmail(id, newEmail)
+  }
+
+  async findActiveWithTokens(id: string) {
+    return await this.employeeRepo.findActiveEmployeeWithActiveTokens(id)
+  }
+
+  async findActiveByEmail(email: string) {
+    return this.employeeRepo.findActiveEmployeeByEmail(email)
+  }
+
+  async deactivateAccount(employeeId: string) {
+    return this.employeeRepo.deactivateEmployeeById(employeeId)
+  }
+
+  async reactivateAccount(employeeId: string) {
+    return this.employeeRepo.reactivateEmployeeById(employeeId)
+  }
 }

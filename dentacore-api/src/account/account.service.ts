@@ -63,7 +63,11 @@ export class AccountService {
           throw new ConflictException()
         }
 
-        await this.passwordResetService.revokeAllActiveTokens(employeeId)
+        const isRevoked = await this.passwordResetService.revokeAllActiveTokens(employeeId)
+
+        if (!isRevoked) {
+          throw new BadRequestException('Failed to revoke password reset token')
+        }
 
         await this.outbox.add(
           this.txHost.tx,
@@ -88,4 +92,5 @@ export class AccountService {
 
     await this.mailService.sendPasswordChanged(employeeRecord.primaryEmail)
   }
+
 }
