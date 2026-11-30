@@ -84,7 +84,7 @@ export class AdminService {
   async revokeInviteAndPasswordResetTokens(employeeId: string) {
     await this.txHost.withTransaction(
       async () => {
-        const employeeRecord = await this.employeeService.findActiveByEmployeeId(employeeId)
+        const employeeRecord = await this.employeeService.findActiveWithTokens(employeeId)
 
         if (!employeeRecord) {
           throw new NotFoundException('Employee not found')
