@@ -55,7 +55,7 @@ export class PasswordResetService {
   async issuePasswordResetToken(msg: { employeeId: string }) {
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
-    if (!employeeRecord) return
+    if (!employeeRecord || !employeeRecord.primaryEmail) return
 
     await this.passwordResetRepo.revokeActive(employeeRecord.id)
 

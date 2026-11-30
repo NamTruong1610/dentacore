@@ -8,6 +8,7 @@ import { InvitationService } from '../invitation/invitation.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { MailService } from '../mail/mail.service.js';
+import { SessionStore } from '../auth/stores/session.store.js';
 
 @Injectable()
 export class AdminService {
@@ -16,6 +17,7 @@ export class AdminService {
     private readonly passwordResetService: PasswordResetService,
     private readonly inviteService: InvitationService,
     private readonly mailService: MailService,
+    private readonly sessionStore: SessionStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
   ) { }
@@ -23,17 +25,11 @@ export class AdminService {
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
     await this.txHost.withTransaction(
       async () => {
-        // Check if the new email is taken
-        const activeEmailEmployee = await this.employeeService.findActiveByEmail(changeEmailDto.newEmail)
-
-        if (activeEmailEmployee) {
-          throw new ConflictException('Email already exists')
-        }
-
+ 
         // Check if the employee has active password reset or invite tokens
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)
 
-        if (employeeWithTokenCounts !== changeEmailDto.oldEmail) {
+        if (employeeWithTokenCounts.primaryEmail !== changeEmailDto.oldEmail) {
           throw new BadRequestException('Invalid current email')
         }
 
@@ -48,7 +44,10 @@ export class AdminService {
         }
 
         // Change email if employee has no active tokens
-        await this.employeeService.changePrimaryEmail(employeeId, changeEmailDto.newEmail)
+        const isChanged = await this.employeeService.changePrimaryEmail(employeeId, employeeWithTokenCounts.primaryEmail, changeEmailDto.newEmail)
+        if (!isChanged) {
+          throw new ConflictException(`Failed to update employee's email`)
+        }
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.email-changed',
           key: employeeWithTokenCounts.id,
@@ -68,9 +67,6 @@ export class AdminService {
     oldEmail: string,
     newEmail: string
   }) {
-    const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
-
-    if (!employeeRecord) return
 
     await this.mailService.sendEmailChangedToOldAddress(msg.oldEmail, msg.newEmail)
   }
@@ -80,9 +76,6 @@ export class AdminService {
     oldEmail: string,
     newEmail: string
   }) {
-    const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
-
-    if (!employeeRecord) return
 
     await this.mailService.sendEmailChangedToNewAddress(msg.newEmail)
   }
@@ -104,9 +97,10 @@ export class AdminService {
   async deactivateEmployeeAccount(employeeId: string) {
     await this.txHost.withTransaction(
       async () => {
+        await this.sessionStore.revokeAll(employeeId)
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
-          throw new BadRequestException('Failed to deactivate account')
+          throw new ConflictException('Failed to deactivate account')
         }
       }
     )
@@ -117,7 +111,7 @@ export class AdminService {
       async () => {
         const isReactivated = await this.employeeService.reactivateAccount(employeeId)
         if (!isReactivated) {
-          throw new BadRequestException('Failed to reactivate account')
+          throw new ConflictException('Failed to reactivate account')
         }
       }
     )

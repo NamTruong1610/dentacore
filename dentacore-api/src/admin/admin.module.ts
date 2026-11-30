@@ -6,10 +6,11 @@ import { EmployeeModule } from '../employee/employee.module.js';
 import { InvitationModule } from '../invitation/invitation.module.js';
 import { PasswordResetModule } from '../password-reset/password-reset.module.js';
 import { MailModule } from '../mail/mail.module.js';
+import { EmailChangeHandler } from './handlers/email-change.handler.js';
 
 @Module({
   controllers: [AdminController],
-  providers: [AdminService, AdminRepository],
+  providers: [AdminService, AdminRepository, EmailChangeHandler],
   imports: [EmployeeModule, InvitationModule, PasswordResetModule, MailModule]
 })
 export class AdminModule {}

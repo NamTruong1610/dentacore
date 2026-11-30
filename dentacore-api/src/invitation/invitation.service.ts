@@ -52,7 +52,7 @@ export class InvitationService {
         const invited = await this.employeeService.markInvited(employeeRecord.id)
         if (!invited) throw new ConflictException('Employee already invited or removed');
 
-        const issuerRecord = await this.employeeService.findActiveByEmployeeId(issuerId)
+        const issuerRecord = await this.employeeService.findActiveWithNationalId(issuerId)
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
           key: employeeRecord.id,

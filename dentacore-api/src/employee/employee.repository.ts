@@ -79,7 +79,7 @@ export class EmployeeRepository {
   // Check if the email is valid: Found at least one employee with matching primary email or secondary email in emal list who's not deleted and not yet invited
   async findUninvitedByEmail(email: string) {
     return await this.txHost.tx.employee.findFirst({
-      select: { id: true, employeeNumer: true },
+      select: { id: true, employeeNumber: true },
       where: {
         primaryEmail: email,
         deletedAt: null,
@@ -175,8 +175,24 @@ export class EmployeeRepository {
       select: {
         _count: {
           select: { 
-            inviteTokens: true,
-            passwordResetTokens: true 
+            inviteTokens: {
+              where: {
+                consumedAt: null,
+                revokedAt: null,
+                expiresAt: {
+                  gt: Date.now()
+                }
+              }
+            },
+            passwordResetTokens: {
+              where: {
+                consumedAt: null,
+                revokedAt: null,
+                expiresAt: {
+                  gt: Date.now()
+                }
+              }
+            }
           },
         },
         id: true,
@@ -185,7 +201,6 @@ export class EmployeeRepository {
       where: {
         id: employeeId,
         deletedAt: null,
-        activeStatus: ActiveStatus.ACTIVE
       }
     })
   }
@@ -212,18 +227,20 @@ export class EmployeeRepository {
     return count === 1;
   }
 
-  async updateNewEmail(id: string, newEmail: string) {
+  async updateNewEmail(id: string, oldEmail: string, newEmail: string) {
     try {
-      return await this.txHost.tx.employee.update({
+      const { count } = await this.txHost.tx.employee.updateMany({
         where: {
-          id, deletedAt: null,
-          activeStatus: ActiveStatus.ACTIVE,
+          id, 
+          primaryEmail: oldEmail,
+          deletedAt: null,
           inviteStatus: InviteStatus.INVITED
         },
         data: {
           primaryEmail: newEmail
         }
       })
+      return count === 1
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         // The .code property can be accessed in a type-safe manner

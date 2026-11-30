@@ -55,8 +55,8 @@ export class EmployeeService {
     return await this.employeeRepo.updateNewPassword(id, passwordHash)
   }
 
-  async changePrimaryEmail(id: string, newEmail: string) {
-    return await this.employeeRepo.updateNewEmail(id, newEmail)
+  async changePrimaryEmail(id: string, oldEmail: string, newEmail: string) {
+    return await this.employeeRepo.updateNewEmail(id, oldEmail, newEmail)
   }
 
   async findActiveWithTokens(id: string) {

@@ -25,7 +25,7 @@ export class CreateEmployeeDto {
 
   @IsEmail()
   @IsNotEmpty()
-  @Transform(({ value }) => value.toLowerCase().trim())
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
   primaryEmail: string
 
   @IsString()

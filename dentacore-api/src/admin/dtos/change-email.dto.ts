@@ -4,11 +4,11 @@ import { IsEmail, IsNotEmpty } from "class-validator";
 export class ChangeEmailDto {
   @IsEmail()
   @IsNotEmpty()
-  @Transform(({ value }) => value.toLowerCase().trim())
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
   newEmail: string
 
   @IsEmail()
   @IsNotEmpty()
-  @Transform(({ value }) => value.toLowerCase().trim())
+  @Transform(({ value }) => typeof value === 'string' ? value.trim().toLowerCase() : value)
   oldEmail: string
 }
