@@ -19,7 +19,6 @@ export class PermissionsGuard implements CanActivate {
 
     const required = this.reflector.getAllAndOverride('permission', [context.getHandler(), context.getClass()]);
     if (required) {
-      if (!required) throw new ForbiddenException();
 
       const { action, target } = required
 
@@ -35,7 +34,7 @@ export class PermissionsGuard implements CanActivate {
 
       return true
     }
-    
+
     const authenticated = this.reflector.getAllAndOverride('authenticated', [context.getHandler(), context.getClass()])
 
     if (authenticated) return true
