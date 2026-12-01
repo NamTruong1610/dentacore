@@ -12,6 +12,7 @@ import { MfaModule } from '../mfa/mfa.module.js';
 
 @Module({
   imports: [EmployeeModule, MailModule, CryptoModule, MfaModule],
+  exports: [InvitationService],
   providers: [InvitationService, InviteTokenRepository, InviteEmailHandler, PendingInvitationStore],
   controllers: [InvitationController]
 })

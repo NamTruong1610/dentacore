@@ -18,6 +18,9 @@ export class PermissionsGuard implements CanActivate {
     if (isPublic) return true;
 
     const required = this.reflector.getAllAndOverride('permission', [context.getHandler(), context.getClass()]);
+    const authenticated = this.reflector.getAllAndOverride('all', [context.getHandler(), context.getClass()])
+
+    if (authenticated) return true
 
     if (!required) throw new ForbiddenException();
 
