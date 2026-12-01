@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { EmployeeService } from '../employee/employee.service.js';
-import { ChangeEmailDto } from './dtos/change-email.dto.js';
+import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { PasswordResetService } from '../password-reset/password-reset.service.js';

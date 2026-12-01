@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { ChangeEmailDto } from './dtos/change-email.dto.js';
+import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { AdminService } from './admin.service.js';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
 

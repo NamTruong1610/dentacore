@@ -1,10 +1,10 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { AccountService } from './account.service.js';
 import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
-import { ChangePasswordDto } from './dtos/change-password.dto.js';
-import { AllRoles } from '../rbac/decorators/permission.decorator.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
+import { Authenticated } from '../rbac/decorators/permission.decorator.js';
 
-@AllRoles()
+@Authenticated()
 @Controller('me')
 export class AccountController {
   constructor(

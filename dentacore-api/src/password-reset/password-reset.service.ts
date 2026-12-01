@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
-import { PasswordResetRequestDto } from './dtos/password-reset-request.dto.js';
+import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
 import { Outbox } from '@nestjs/outbox';
 import { Prisma } from '../generated/prisma/client.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -8,8 +8,8 @@ import { TokenService } from '../common/crypto/token.service.js';
 import { EmployeeService } from '../employee/employee.service.js';
 import { PasswordResetRepository } from './password-reset.repository.js';
 import { MailService } from '../mail/mail.service.js';
-import { PasswordResetTokenDto } from './dtos/password-reset-token.dto.js';
-import { PasswordResetConfirmDto } from './dtos/password-reset-confirm.dto.js';
+import { PasswordResetTokenDto } from './dto/password-reset-token.dto.js';
+import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';

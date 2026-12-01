@@ -18,24 +18,28 @@ export class PermissionsGuard implements CanActivate {
     if (isPublic) return true;
 
     const required = this.reflector.getAllAndOverride('permission', [context.getHandler(), context.getClass()]);
-    const authenticated = this.reflector.getAllAndOverride('all', [context.getHandler(), context.getClass()])
+    if (required) {
+      if (!required) throw new ForbiddenException();
+
+      const { action, target } = required
+
+      const request = context.switchToHttp().getRequest();
+      const { id } = request.user;
+
+      const permissionSet = await this.permissionService.getPermissionsByEmployeeId(id)
+
+      // Match permission set with { action, target }
+      if (!permissionSet.has(`${action}:${target}`)) {
+        throw new ForbiddenException();
+      }
+
+      return true
+    }
+    
+    const authenticated = this.reflector.getAllAndOverride('authenticated', [context.getHandler(), context.getClass()])
 
     if (authenticated) return true
+    throw new ForbiddenException();
 
-    if (!required) throw new ForbiddenException();
-
-    const { action, target } = required
-
-    const request = context.switchToHttp().getRequest();
-    const { id } = request.user;
-
-    const permissionSet = await this.permissionService.getPermissionsByEmployeeId(id)
-
-    // Match permission set with { action, target }
-    if (!permissionSet.has(`${action}:${target}`)) {
-      throw new ForbiddenException();
-    }
-
-    return true
   }
 }
