@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';

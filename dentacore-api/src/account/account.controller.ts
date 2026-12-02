@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { AccountService } from './account.service.js';
 import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -12,6 +12,7 @@ export class AccountController {
   ) {}
 
   @Post('password')
+  @HttpCode(HttpStatus.OK)
   async changePassword(
     @CurrentUser() user: CurrentUserPayload,
     @Body() changePasswordDto: ChangePasswordDto,

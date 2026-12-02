@@ -1,19 +1,26 @@
-import { Body, Controller, Headers, Ip, Post, Res } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Ip, Post, Res } from '@nestjs/common';
 import { LoginPasswordDto } from './dto/login-password.dto.js';
 import { AuthService } from './auth.service.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { HttpAdapterHost } from '@nestjs/core';
 import { SESSION_COOKIE } from './auth.constants.js';
 import { Public } from './decorators/public.decorator.js';
+import { PasswordResetRequestDto } from '../password-reset/dto/password-reset-request.dto.js';
+import { PasswordResetService } from '../password-reset/password-reset.service.js';
+import { PasswordResetConfirmDto } from '../password-reset/dto/password-reset-confirm.dto.js';
+import { PasswordResetTokenDto } from '../password-reset/dto/password-reset-token.dto.js';
 
 @Controller('auth')
 @Public()
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
+    private readonly passwordResetService: PasswordResetService,
     private readonly adapterHost: HttpAdapterHost
   ) { }
+
   @Post('login')
+  @HttpCode(HttpStatus.OK)
   async login(
     @Body() loginPasswordDto: LoginPasswordDto,
   ) {
@@ -21,6 +28,7 @@ export class AuthController {
   }
 
   @Post('verify')
+  @HttpCode(HttpStatus.OK)
   async verifyOtp(
     @Body() verifyOtpDto: VerifyOtpDto,
     @Ip() ip: string,
@@ -36,5 +44,23 @@ export class AuthController {
       secure: true,
       httpOnly: true,
     });
+  }
+
+  @Post('password-reset/request')
+  @HttpCode(HttpStatus.OK)
+  async sendPasswordResetRequest(passwordResetDto: PasswordResetRequestDto) {
+    return this.passwordResetService.requestPasswordReset(passwordResetDto)
+  }
+
+  @Post('password-reset/token/validate')
+  @HttpCode(HttpStatus.OK)
+  async validate(passwordResetTokenDto: PasswordResetTokenDto) {
+    return this.passwordResetService.validate(passwordResetTokenDto)
+  }
+
+  @Post('password-reset/token/confirm')
+  @HttpCode(HttpStatus.OK)
+  async confirm(passwordResetConfirmDto: PasswordResetConfirmDto) {
+    return this.passwordResetService.confirm(passwordResetConfirmDto)
   }
 }

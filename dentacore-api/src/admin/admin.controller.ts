@@ -2,12 +2,26 @@ import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Po
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { AdminService } from './admin.service.js';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
+import { InvitationService } from '../invitation/invitation.service.js';
+import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
+import { InviteEmployeeDto } from '../invitation/dto/invite-employee.dto.js';
 
 @Controller('admin')
 export class AdminController {
   constructor(
-    private readonly adminService: AdminService
+    private readonly adminService: AdminService,
+    private readonly invitationService: InvitationService
   ) {}
+
+  @RequirePermission('CREATE', 'EMPLOYEE')
+  @Post('employees/invite')
+  @HttpCode(HttpStatus.OK)
+  inviteNewEmployee(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() inviteEmployeeDto: InviteEmployeeDto
+  ) {
+    return this.invitationService.inviteEmployee(user.id, inviteEmployeeDto.email)
+  }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Patch('employees/:id/email')

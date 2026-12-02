@@ -1,20 +1,31 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { InviteEmployeeDto } from './dto/invite-employee.dto.js';
+import { Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { InvitationService } from './invitation.service.js';
-import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
-import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
+import { InviteTokenValidityDto } from './dto/invite-token-validity.dto.js';
+import { InvitePasswordSetupDto } from './dto/invite-password-setup.dto.js';
+import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 
 @Controller('invite')
 export class InvitationController {
   constructor(private readonly invitationService: InvitationService) {}
   
-  @RequirePermission('CREATE', 'EMPLOYEE')
-  @Post()
+  @Post('validate')
   @HttpCode(HttpStatus.OK)
-  inviteNewEmployee(
-    @CurrentUser() user: CurrentUserPayload,
-    @Body() inviteEmployeeDto: InviteEmployeeDto
-  ) {
-    return this.invitationService.inviteEmployee(user.id, inviteEmployeeDto.email)
+  async validateToken(inviteTokenDto: InviteTokenValidityDto) {
+    return this.invitationService.validateInviteToken(inviteTokenDto)
   }
+
+  @Post('password')
+  @HttpCode(HttpStatus.OK)
+  async setNewPassword(invitePasswordSetupDto: InvitePasswordSetupDto) {
+    return this.invitationService.setNewPassword(invitePasswordSetupDto)
+  }
+
+  @Post('verify')
+  @HttpCode(HttpStatus.OK)
+  async verifyOtp(totpDto: TOTPVerificationDto) {
+    return this.invitationService.verifyTotp(totpDto)
+  }
+
+
+
 }
