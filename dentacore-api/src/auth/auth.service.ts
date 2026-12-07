@@ -16,7 +16,7 @@ export class AuthService {
     private readonly passwordHasher: PasswordHasher,
     private readonly mfaService: MfaService,
     private readonly mfaChallengeStore: MfaChallengeStore,
-    private readonly sessionStore: SessionStore,
+    private readonly sessionStore: SessionStore
   ) { }
   async login(loginPasswordDto: LoginPasswordDto) {
 

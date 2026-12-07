@@ -22,10 +22,11 @@ import { RbacModule } from './rbac/rbac.module.js';
 import { PasswordResetModule } from './password-reset/password-reset.module.js';
 import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv  }),
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     EmployeeModule,
     InvitationModule,
     PrismaModule,
@@ -44,6 +45,16 @@ import { AdminModule } from './admin/admin.module.js';
         }),
       ],
     }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        // 100 requests per minute
+        {
+          name: 'default',
+          ttl: 60 * 1000,
+          limit: 100,
+        },
+      ],
+    }),
     OutboxAdminModule,
     MailModule,
     AuthModule,
@@ -57,11 +68,11 @@ import { AdminModule } from './admin/admin.module.js';
   providers: [
     AppService,
     {
-      provide: PostgresOutboxStore, 
+      provide: PostgresOutboxStore,
       inject: [PrismaService, OutboxStorage],
       useFactory: (prisma: PrismaService, storage: OutboxStorage) =>
         new PostgresOutboxStore({ executor: fromPrisma(prisma) }, storage),
-      
+
     },
   ],
 })

@@ -5,8 +5,6 @@ import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
 import { RedisUtils } from '../../redis/redis.utils.js';
 
-const MAX_OTP_ATTEMPTS = 5
-
 @Injectable()
 export class MfaChallengeStore {
   constructor(
@@ -15,6 +13,7 @@ export class MfaChallengeStore {
     private readonly redisUtils: RedisUtils
   ) { }
 
+  private MAX_OTP_ATTEMPTS = 5
 
   async create(employeeId: string, rememberMe: boolean) {
     // Create pending mfa challenge
@@ -64,7 +63,7 @@ export class MfaChallengeStore {
       .exec();
     this.redisUtils.assertExecOk(results, 'mfa attempt');
     const attempts = results![0][1] as number;
-    if (attempts > MAX_OTP_ATTEMPTS) {
+    if (attempts > this.MAX_OTP_ATTEMPTS) {
       await this.redis.del(RedisKeys.mfaChallenge(mfaChallengeIdHash))
       return false
     }
