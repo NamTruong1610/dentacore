@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { PasswordResetController } from './password-reset.controller.js';
 import { PasswordResetService } from './password-reset.service.js';
 import { EmployeeModule } from '../employee/employee.module.js';
 import { MfaModule } from '../mfa/mfa.module.js';
@@ -10,7 +9,6 @@ import { PasswordResetEmailHandler } from './handlers/password-reset-email.handl
 import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
-  controllers: [PasswordResetController],
   providers: [PasswordResetService, PasswordResetRepository, PasswordResetEmailHandler],
   imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule],
   exports: [PasswordResetService]

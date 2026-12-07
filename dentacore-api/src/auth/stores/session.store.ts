@@ -165,5 +165,6 @@ export class SessionStore {
     const results = await tx.exec()
     this.redisUtils.assertExecOk(results, `revoke all sessions except current`)
   }
+
 }
 

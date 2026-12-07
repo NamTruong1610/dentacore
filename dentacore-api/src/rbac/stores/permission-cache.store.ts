@@ -11,8 +11,6 @@ export class PermissionCacheStore {
     @Inject(REDIS_CACHE) private readonly redis: Redis,
   ) { }
 
-
-
   async get(employeeId: string) {
     const rawPayload = await this.redis.get(RedisKeys.permissions(employeeId))
     if (!rawPayload) {

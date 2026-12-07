@@ -52,21 +52,21 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60 * 1000 } })
   @Post('password-reset/request')
   @HttpCode(HttpStatus.OK)
-  async sendPasswordResetRequest(passwordResetDto: PasswordResetRequestDto) {
+  async sendPasswordResetRequest(@Body() passwordResetDto: PasswordResetRequestDto) {
     return this.passwordResetService.requestPasswordReset(passwordResetDto)
   }
 
   @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
   @Post('password-reset/token/validate')
   @HttpCode(HttpStatus.OK)
-  async validate(passwordResetTokenDto: PasswordResetTokenDto) {
+  async validate(@Body() passwordResetTokenDto: PasswordResetTokenDto) {
     return this.passwordResetService.validate(passwordResetTokenDto)
   }
 
   @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
   @Post('password-reset/token/confirm')
   @HttpCode(HttpStatus.OK)
-  async confirm(passwordResetConfirmDto: PasswordResetConfirmDto) {
+  async confirm(@Body() passwordResetConfirmDto: PasswordResetConfirmDto) {
     return this.passwordResetService.confirm(passwordResetConfirmDto)
   }
 }
