@@ -17,7 +17,7 @@ import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
   imports: [CryptoModule, EmployeeModule, MfaModule, RbacModule],
   exports: [SessionStore, AuthAttemptsStore],
   providers: [
-    AuthService, SessionStore, MfaChallengeStore,
+    AuthService, SessionStore, MfaChallengeStore, AuthAttemptsStore,
     { provide: APP_GUARD, useClass: SessionGuard },
     { provide: APP_GUARD, useExisting: PermissionsGuard },
     { provide: APP_GUARD, useClass: ThrottlerBehindProxyGuard },

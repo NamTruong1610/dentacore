@@ -7,7 +7,7 @@ import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { SessionStore } from './stores/session.store.js';
 import { MfaChallengeStore } from './stores/mfa-challenge.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
-import { MAX_CHALLENGE_ATTEMPTS, MAX_LOGIN_ATTEMPTS } from './auth.constants.js';
+import { MAX_CHALLENGE_ATTEMPTS, MAX_LOGIN_ATTEMPTS, MAX_OTP_FAILURES } from './auth.constants.js';
 import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
 
 @Injectable()
@@ -32,14 +32,14 @@ export class AuthService {
 
     if (!employeeRecord) {
       await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
-      throw new UnauthorizedException('Invalid employee number or password')
+      throw new UnauthorizedException('Invalid credentials')
     }
 
     const passwordMatched = await this.passwordHasher.compare(loginPasswordDto.password, employeeRecord.passwordHash)
 
     if (!passwordMatched) {
       await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
-      throw new UnauthorizedException('Invalid employee number or password')
+      throw new UnauthorizedException('Invalid credentials')
     }
 
     const mfaChallengeIdRaw = await this.mfaChallengeStore.create(employeeRecord.id, loginPasswordDto.rememberMe)
@@ -73,13 +73,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials')
     }
 
-    if (await this.authAttempts.otpFailures(employeeId) >= 10) {
+    if (await this.authAttempts.otpFailures(employeeRecord.id) >= MAX_OTP_FAILURES) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
     const claimed = await this.mfaService.verifyAndClaim(employeeRecord.id, verifyOtpDto.otp)
     if (!claimed) {
-      await this.authAttempts.registerOtpFailure(employeeId)
+      await this.authAttempts.registerOtpFailure(employeeRecord.id)
       throw new UnauthorizedException('Invalid credentials');
     }
 

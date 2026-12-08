@@ -15,8 +15,6 @@ export class MfaChallengeStore {
     private readonly counter: AttemptCounter
   ) { }
 
-  private MAX_OTP_ATTEMPTS = 5
-
   async create(employeeId: string, rememberMe: boolean) {
     // Create pending mfa challenge
     const mfaChallengeIdRaw = this.tokenService.generate()

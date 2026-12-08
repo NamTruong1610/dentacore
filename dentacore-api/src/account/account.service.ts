@@ -11,6 +11,7 @@ import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
+import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../auth/auth.constants.js';
 
 @Injectable()
 export class AccountService {
@@ -34,10 +35,14 @@ export class AccountService {
     const employeeRecord = await this.employeeService.findActiveEmployeeWithPassword(employeeId)
 
     if (!employeeRecord) {
-      throw new UnauthorizedException()
+      throw new BadRequestException('Invalid password');
     }
 
-    if (await this.authAttempts.stepUpFailures(employeeRecord.id) >= 10) {
+    if (await this.authAttempts.otpFailures(employeeRecord.id) >= MAX_OTP_FAILURES) {
+      throw new BadRequestException('Invalid OTP');
+    }
+
+    if (await this.authAttempts.stepUpFailures(employeeRecord.id) >= MAX_STEP_UP_FAILURES) {
       throw new BadRequestException('Invalid password');
     }
 
@@ -46,7 +51,7 @@ export class AccountService {
 
     if (!isCorrectPassword) {
       await this.authAttempts.registerStepUpFailure(employeeRecord.id)
-      throw new UnauthorizedException('Invalid password')
+      throw new BadRequestException('Invalid password');
     }
 
     const isMatched = await this.passwordHasher.compare(changePasswordDto.newPassword, employeeRecord.passwordHash)
@@ -56,11 +61,9 @@ export class AccountService {
     }
 
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
+
     await this.txHost.withTransaction(
       async () => {
-        if (await this.authAttempts.otpFailures(employeeRecord.id) >= 10) {
-          throw new BadRequestException('Invalid OTP');
-        }
         const isVerifiedOtp = await this.mfaService.verifyAndClaim(employeeId, changePasswordDto.otp)
 
         if (!isVerifiedOtp) {

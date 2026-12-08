@@ -13,8 +13,8 @@ import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
-import { AttemptCounter } from '../redis/attempt-counter.js';
 import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
+import { MAX_OTP_FAILURES } from '../auth/auth.constants.js';
 
 @Injectable()
 export class PasswordResetService {
@@ -94,12 +94,13 @@ export class PasswordResetService {
       throw new BadRequestException('Reset token invalid or expired')
     }
 
+    if (await this.authAttempts.otpFailures(resetTokenRecord.employeeId) >= MAX_OTP_FAILURES) {
+      throw new BadRequestException('OTP invalid or expired');
+    }
+
     const passwordHash = await this.passwordHasher.hash(passwordResetConfirmDto.rawPassword)
 
     await this.txHost.withTransaction(async () => {
-      if (await this.authAttempts.otpFailures(resetTokenRecord.employeeId) >= 10) {
-        throw new BadRequestException('OTP invalid or expired');
-      }
       const valid = await this.mfaService.verifyAndClaim(resetTokenRecord.employeeId, passwordResetConfirmDto.totp)
 
       if (!valid) {
