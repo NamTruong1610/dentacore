@@ -10,6 +10,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
+import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
 
 @Injectable()
 export class AccountService {
@@ -21,6 +22,7 @@ export class AccountService {
     private readonly mailService: MailService,
     private readonly sessionStore: SessionStore,
     private readonly mfaService: MfaService,
+    private readonly authAttempts: AuthAttemptsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>
   ) { }
 
@@ -35,10 +37,15 @@ export class AccountService {
       throw new UnauthorizedException()
     }
 
+    if (await this.authAttempts.stepUpFailures(employeeRecord.id) >= 10) {
+      throw new BadRequestException('Invalid password');
+    }
+
     const isCorrectPassword = await this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
 
 
     if (!isCorrectPassword) {
+      await this.authAttempts.registerStepUpFailure(employeeRecord.id)
       throw new UnauthorizedException('Invalid password')
     }
 
@@ -51,9 +58,14 @@ export class AccountService {
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
     await this.txHost.withTransaction(
       async () => {
+        if (await this.authAttempts.otpFailures(employeeRecord.id) >= 10) {
+          throw new BadRequestException('Invalid OTP');
+        }
         const isVerifiedOtp = await this.mfaService.verifyAndClaim(employeeId, changePasswordDto.otp)
 
         if (!isVerifiedOtp) {
+          await this.authAttempts.registerOtpFailure(employeeRecord.id)
+          await this.authAttempts.registerStepUpFailure(employeeRecord.id)
           throw new BadRequestException('Invalid OTP')
         }
 

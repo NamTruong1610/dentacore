@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import { REDIS_AUTH, REDIS_CACHE } from './redis.constants.js';
 import { RedisUtils } from './redis.utils.js';
+import { AttemptCounter } from './attempt-counter.js';
 
 @Global()
 @Module({
@@ -47,9 +48,10 @@ import { RedisUtils } from './redis.utils.js';
         return client;
       },
     },
-    RedisUtils
+    RedisUtils,
+    AttemptCounter
   ],
-  exports: [REDIS_AUTH, REDIS_CACHE, RedisUtils],
+  exports: [REDIS_AUTH, REDIS_CACHE, RedisUtils, AttemptCounter],
 })
 export class RedisModule implements OnApplicationShutdown {
   constructor(

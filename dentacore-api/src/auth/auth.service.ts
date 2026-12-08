@@ -7,6 +7,8 @@ import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { SessionStore } from './stores/session.store.js';
 import { MfaChallengeStore } from './stores/mfa-challenge.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
+import { MAX_CHALLENGE_ATTEMPTS, MAX_LOGIN_ATTEMPTS } from './auth.constants.js';
+import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
 
 @Injectable()
 export class AuthService {
@@ -16,24 +18,33 @@ export class AuthService {
     private readonly passwordHasher: PasswordHasher,
     private readonly mfaService: MfaService,
     private readonly mfaChallengeStore: MfaChallengeStore,
-    private readonly sessionStore: SessionStore
+    private readonly sessionStore: SessionStore,
+    private readonly authAttempts: AuthAttemptsStore
   ) { }
+
   async login(loginPasswordDto: LoginPasswordDto) {
+
+    if (await this.authAttempts.loginFailures(loginPasswordDto.employeeNumber) >= MAX_LOGIN_ATTEMPTS) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
 
     const employeeRecord = await this.employeeService.findActiveByEmployeeNo(loginPasswordDto.employeeNumber)
 
     if (!employeeRecord) {
+      await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
       throw new UnauthorizedException('Invalid employee number or password')
     }
 
     const passwordMatched = await this.passwordHasher.compare(loginPasswordDto.password, employeeRecord.passwordHash)
 
     if (!passwordMatched) {
+      await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
       throw new UnauthorizedException('Invalid employee number or password')
     }
 
     const mfaChallengeIdRaw = await this.mfaChallengeStore.create(employeeRecord.id, loginPasswordDto.rememberMe)
 
+    await this.authAttempts.clearLoginFailures(loginPasswordDto.employeeNumber) 
     return mfaChallengeIdRaw
   }
 
@@ -47,8 +58,9 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials')
     }
 
-    const isValidAttempt = await this.mfaChallengeStore.registerAttempt(mfaChallengeIdHash)
-    if (!isValidAttempt) {
+    const attempts = await this.mfaChallengeStore.registerAttempt(mfaChallengeIdHash)
+    if (attempts > MAX_CHALLENGE_ATTEMPTS) {
+      await this.mfaChallengeStore.consume(mfaChallengeIdHash)
       throw new UnauthorizedException('Invalid credentials')
     }
 
@@ -61,8 +73,13 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials')
     }
 
+    if (await this.authAttempts.otpFailures(employeeId) >= 10) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
     const claimed = await this.mfaService.verifyAndClaim(employeeRecord.id, verifyOtpDto.otp)
     if (!claimed) {
+      await this.authAttempts.registerOtpFailure(employeeId)
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -77,6 +94,6 @@ export class AuthService {
     return { sessionIdRaw, absoluteExpiresAt, rememberMe }
   }
 
-  
+
 }
 

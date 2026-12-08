@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
 import { Outbox } from '@nestjs/outbox';
 import { Prisma } from '../generated/prisma/client.js';
@@ -13,6 +13,8 @@ import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
+import { AttemptCounter } from '../redis/attempt-counter.js';
+import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
 
 @Injectable()
 export class PasswordResetService {
@@ -25,7 +27,8 @@ export class PasswordResetService {
     private readonly passwordResetRepo: PasswordResetRepository,
     private readonly mailService: MailService,
     private readonly passwordHasher: PasswordHasher,
-    private readonly sessionStore: SessionStore
+    private readonly sessionStore: SessionStore,
+    private readonly authAttempts: AuthAttemptsStore
   ) { }
 
   private readonly PASSWORD_RESET_TOKEN_MINUTES = 15
@@ -94,9 +97,13 @@ export class PasswordResetService {
     const passwordHash = await this.passwordHasher.hash(passwordResetConfirmDto.rawPassword)
 
     await this.txHost.withTransaction(async () => {
+      if (await this.authAttempts.otpFailures(resetTokenRecord.employeeId) >= 10) {
+        throw new BadRequestException('OTP invalid or expired');
+      }
       const valid = await this.mfaService.verifyAndClaim(resetTokenRecord.employeeId, passwordResetConfirmDto.totp)
 
       if (!valid) {
+        await this.authAttempts.registerOtpFailure(resetTokenRecord.employeeId)
         throw new BadRequestException('OTP invalid or expired');
       }
 

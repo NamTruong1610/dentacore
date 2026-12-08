@@ -11,10 +11,11 @@ import { SessionGuard } from './guards/session.guard.js';
 import { PermissionsGuard } from '../rbac/guards/permissions.guard.js';
 import { RbacModule } from '../rbac/rbac.module.js';
 import { ThrottlerBehindProxyGuard } from './guards/throttler-behind-proxy.guard.js';
+import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
 
 @Module({
   imports: [CryptoModule, EmployeeModule, MfaModule, RbacModule],
-  exports: [SessionStore],
+  exports: [SessionStore, AuthAttemptsStore],
   providers: [
     AuthService, SessionStore, MfaChallengeStore,
     { provide: APP_GUARD, useClass: SessionGuard },

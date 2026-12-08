@@ -4,13 +4,15 @@ import { TokenService } from '../../common/crypto/token.service.js';
 import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
 import { RedisUtils } from '../../redis/redis.utils.js';
+import { AttemptCounter } from '../../redis/attempt-counter.js';
 
 @Injectable()
 export class MfaChallengeStore {
   constructor(
     @Inject(REDIS_AUTH) private readonly redis: Redis,
     private readonly tokenService: TokenService,
-    private readonly redisUtils: RedisUtils
+    private readonly redisUtils: RedisUtils,
+    private readonly counter: AttemptCounter
   ) { }
 
   private MAX_OTP_ATTEMPTS = 5
@@ -55,19 +57,11 @@ export class MfaChallengeStore {
     else return false
   }
 
-  async registerAttempt(mfaChallengeIdHash: string) {
-    const results = await this.redis
-      .multi()
-      .incr(RedisKeys.mfaAttempts(mfaChallengeIdHash))
-      .expire(RedisKeys.mfaAttempts(mfaChallengeIdHash), RedisTtl.mfaChallenge, 'NX')
-      .exec();
-    this.redisUtils.assertExecOk(results, 'mfa attempt');
-    const attempts = results![0][1] as number;
-    if (attempts > this.MAX_OTP_ATTEMPTS) {
-      await this.redis.del(RedisKeys.mfaChallenge(mfaChallengeIdHash))
-      return false
-    }
-    return true;
-  }
+  async registerAttempt(mfaChallengeIdHash: string): Promise<number> {
+  return await this.counter.hit(
+    RedisKeys.mfaAttempts(mfaChallengeIdHash),
+    RedisTtl.mfaChallenge,
+  );
+}
 }
 

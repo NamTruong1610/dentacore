@@ -16,14 +16,14 @@ export class AttemptCounter {
       .expire(key, ttlSeconds, 'NX')
       .exec();
     
-    this.redisUtils.assertExecOk(results, 'count failed attempt(s)');
+    this.redisUtils.assertExecOk(results, 'attempt counter');
 
     const failedAttempts = results![0][1] as number; 
     return failedAttempts;
   }
 
   async count(key: string) {
-    return await this.redis.get(key)
+    return Number(await this.redis.get(key) ?? 0)
   }
 
   async reset(key: string) {
