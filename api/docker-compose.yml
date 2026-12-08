@@ -1,3 +1,5 @@
+name: dentacore-api
+
 services:
   postgres:
     image: postgres:latest
