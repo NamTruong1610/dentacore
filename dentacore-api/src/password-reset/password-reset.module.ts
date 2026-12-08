@@ -8,9 +8,10 @@ import { PasswordResetRepository } from './password-reset.repository.js';
 import { PasswordResetEmailHandler } from './handlers/password-reset-email.handler.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { PasswordResetController } from './password-reset.controller.js';
+import { PasswordResetStore } from './stores/password-reset.store.js';
 
 @Module({
-  providers: [PasswordResetService, PasswordResetRepository, PasswordResetEmailHandler],
+  providers: [PasswordResetService, PasswordResetRepository, PasswordResetEmailHandler, PasswordResetStore],
   imports: [EmployeeModule, MfaModule, CryptoModule, MailModule, AuthModule],
   exports: [PasswordResetService],
   controllers: [PasswordResetController]

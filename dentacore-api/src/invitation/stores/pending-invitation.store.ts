@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 
 import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
-import { InvitationRedisKeys, InvitationCounterTtl } from './invitation-redis.keys.js';
+import { InvitationRedisKeys, InvitationRedisTtl } from './invitation-redis.keys.js';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
 import { RedisUtils } from '../../redis/redis.utils.js';
 
@@ -23,7 +23,7 @@ export class PendingInvitationStore {
 
   async save(inviteTokenHash: string, data: PendingActivation, tokenExpiresAt: Date) {
     const remaining = Math.floor((tokenExpiresAt.getTime() - Date.now()) / 1000);
-    const remainingTtl = Math.min(InvitationCounterTtl.activation, remaining)
+    const remainingTtl = Math.min(InvitationRedisTtl.activation, remaining)
 
     if (remainingTtl <= 0) return false;
     const results = await this.redis
@@ -50,14 +50,14 @@ export class PendingInvitationStore {
       .del(InvitationRedisKeys.activationKey(inviteTokenHash))
       .del(InvitationRedisKeys.activationAttempts(inviteTokenHash))
       .exec()
-    this.redisUtils.assertExecOk(results, 'save pending activation')
+    this.redisUtils.assertExecOk(results, 'delete pending activation')
     return;
   }
 
   async registerAttempt(inviteTokenHash: string, inviteTokenTimeLeftMs: number) {
     return await this.counter.hit(
       InvitationRedisKeys.activationAttempts(inviteTokenHash),
-      Math.floor(Math.min(InvitationCounterTtl.attempt * 1000, inviteTokenTimeLeftMs) / 1000)
+      Math.floor(Math.min(InvitationRedisTtl.attempt * 1000, inviteTokenTimeLeftMs) / 1000)
     );
   }
 

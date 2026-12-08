@@ -1,22 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import { REDIS_AUTH } from '../../redis/redis.constants.js';
-import { Redis } from 'ioredis';
+import { Injectable } from '@nestjs/common';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
-import { RedisUtils } from '../../redis/redis.utils.js';
 import { PasswordResetKeys, PasswordResetTtl } from './password-reset-redis.keys.js';
 
 @Injectable()
 export class PasswordResetStore {
   constructor(
-    @Inject(REDIS_AUTH) private readonly redis: Redis,
     private readonly counter: AttemptCounter,
   ) { }
 
-  async registerAttempt(passwordResetTokenHash: string, passwordResetTokenHashSecs: number) {
+  async registerAttempt(passwordResetTokenHash: string, ttlSeconds: number) {
     return await this.counter.hit(
       PasswordResetKeys.counterKey(passwordResetTokenHash),
-      passwordResetTokenHashSecs
+      ttlSeconds
     );
   }
 

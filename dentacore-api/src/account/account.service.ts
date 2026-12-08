@@ -38,10 +38,6 @@ export class AccountService {
       throw new BadRequestException('Invalid password');
     }
 
-    if (await this.authAttempts.otpFailures(employeeRecord.id) >= MAX_OTP_FAILURES) {
-      throw new BadRequestException('Invalid OTP');
-    }
-
     if (await this.authAttempts.stepUpFailures(employeeRecord.id) >= MAX_STEP_UP_FAILURES) {
       throw new BadRequestException('Invalid password');
     }
@@ -58,6 +54,10 @@ export class AccountService {
 
     if (isMatched) {
       throw new BadRequestException('New password must not match old password')
+    }
+
+    if (await this.authAttempts.otpFailures(employeeRecord.id) >= MAX_OTP_FAILURES) {
+      throw new BadRequestException('Invalid OTP');
     }
 
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
