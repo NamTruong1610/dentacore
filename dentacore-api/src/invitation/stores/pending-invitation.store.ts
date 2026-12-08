@@ -61,5 +61,11 @@ export class PendingInvitationStore {
     );
   }
 
+  async registerInviteSend(email: string) {
+    return await this.counter.hit(
+      InvitationRedisKeys.inviteSendKey(email),
+      InvitationRedisTtl.invite
+    );
+  }
 
 }

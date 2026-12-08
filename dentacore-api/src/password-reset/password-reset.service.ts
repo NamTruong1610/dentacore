@@ -101,7 +101,7 @@ export class PasswordResetService {
       throw new BadRequestException('Reset token invalid or expired')
     }
 
-    const attempts = await this.passwordResetStore.registerAttempt(tokenHash, Math.floor((Date.now() - resetTokenRecord.expiresAt.getTime()) / 1000))
+    const attempts = await this.passwordResetStore.registerAttempt(tokenHash, Math.floor((resetTokenRecord.expiresAt.getTime() - Date.now()) / 1000))
     
     if (attempts > MAX_RESET_ATTEMPTS) {
       await this.passwordResetRepo.revokeActive(resetTokenRecord.employeeId)    // destroy what's being guessed
