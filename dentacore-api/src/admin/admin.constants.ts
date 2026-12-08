@@ -1,0 +1,1 @@
+export const MAX_EMAIL_CHANGE_ATTEMPTS = 3

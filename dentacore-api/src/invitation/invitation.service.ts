@@ -15,7 +15,9 @@ import { EmployeeService } from '../employee/employee.service.js';
 import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
-import { MAX_ACTIVATION_ATTEMPTS } from './invitation.constants.js';
+import { MAX_ACTIVATION_ATTEMPTS, MAX_INVITE_ATTEMPTS } from './invitation.constants.js';
+import { AdminLimitsStore } from '../admin/stores/admin-limits.store.js';
+import { ThrottlerException } from '@nestjs/throttler';
 
 @Injectable()
 export class InvitationService {
@@ -28,6 +30,7 @@ export class InvitationService {
     private readonly employeeService: EmployeeService,
     private readonly inviteTokenRepo: InviteTokenRepository,
     private readonly pendingInvitationStore: PendingInvitationStore,
+    private readonly adminLimitsStore: AdminLimitsStore,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
   ) { }
 
@@ -37,6 +40,11 @@ export class InvitationService {
   }
 
   async inviteEmployee(issuerId: string, email: string) {
+    const inviteAttempts = await this.adminLimitsStore.registerInviteSend(email)
+
+    if (inviteAttempts > MAX_INVITE_ATTEMPTS) {
+      throw new ThrottlerException()
+    }
 
     // A repo function returns the number of users with matching primary email or secondary email.
     // If multiple users are found, throws exception because we can't send the invite link to accounts with duplicate email

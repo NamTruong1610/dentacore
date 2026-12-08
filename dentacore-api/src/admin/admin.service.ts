@@ -9,6 +9,9 @@ import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
+import { AdminLimitsStore } from './stores/admin-limits.store.js';
+import { MAX_EMAIL_CHANGE_ATTEMPTS } from './admin.constants.js';
+import { ThrottlerException } from '@nestjs/throttler';
 
 @Injectable()
 export class AdminService {
@@ -18,14 +21,20 @@ export class AdminService {
     private readonly inviteService: InvitationService,
     private readonly mailService: MailService,
     private readonly sessionStore: SessionStore,
+    private readonly adminLimitsStore: AdminLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
+    const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
+
+    if (emailChangeAttempts > MAX_EMAIL_CHANGE_ATTEMPTS) {
+      throw new ThrottlerException()
+    }
     await this.txHost.withTransaction(
       async () => {
- 
+
         // Check if the employee has active password reset or invite tokens
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)
 
