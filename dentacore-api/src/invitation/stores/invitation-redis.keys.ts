@@ -1,7 +1,7 @@
 export const InvitationRedisKeys = { 
   activationKey: (inviteTokenHash: string) => `invitation:activation:${inviteTokenHash}`,
   activationAttempts: (inviteTokenHash: string) => `invitation:activation:${inviteTokenHash}:attempts`,
-  inviteSendKey: (email: string) => `admin:invite-send:${email}`,
+  inviteSendKey: (email: string) => `invitation:invite-send:${email}`,
 } as const
 
 export const InvitationRedisTtl = {
