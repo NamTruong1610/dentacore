@@ -1,0 +1,1 @@
+export const MAX_ACTIVATION_ATTEMPTS = 5

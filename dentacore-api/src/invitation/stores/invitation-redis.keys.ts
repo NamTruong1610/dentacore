@@ -1,6 +1,6 @@
-export const InvitationCounterKeys = { 
+export const InvitationRedisKeys = { 
   activationKey: (inviteTokenHash: string) => `invitation:activation:${inviteTokenHash}`,
-  activationCounter: (inviteTokenHash: string) => `invitation:activation:${inviteTokenHash}:attempts`
+  activationAttempts: (inviteTokenHash: string) => `invitation:activation:${inviteTokenHash}:attempts`
 } as const
 
 export const InvitationCounterTtl = {

@@ -56,10 +56,10 @@ export class MfaChallengeStore {
   }
 
   async registerAttempt(mfaChallengeIdHash: string): Promise<number> {
-  return await this.counter.hit(
-    RedisKeys.mfaAttempts(mfaChallengeIdHash),
-    RedisTtl.mfaChallenge,
-  );
-}
+    return await this.counter.hit(
+      RedisKeys.mfaAttempts(mfaChallengeIdHash),
+      RedisTtl.mfaChallenge,
+    );
+  }
 }
 

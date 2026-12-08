@@ -15,6 +15,7 @@ import { EmployeeService } from '../employee/employee.service.js';
 import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
+import { MAX_ACTIVATION_ATTEMPTS } from './invitation.constants.js';
 
 @Injectable()
 export class InvitationService {
@@ -55,7 +56,7 @@ export class InvitationService {
         const issuerRecord = await this.employeeService.findActiveWithNationalId(issuerId)
 
         if (!issuerRecord) throw new UnauthorizedException()
-          
+
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
           key: employeeRecord.id,
@@ -72,10 +73,10 @@ export class InvitationService {
   }
 
   async issueInvite(msg: {
-    employeeId: string, 
-    email: string, 
-    issuerNationalId: string, 
-    employeeNumber: string 
+    employeeId: string,
+    email: string,
+    issuerNationalId: string,
+    employeeNumber: string
   }) {
     // Before the message is processed, a small window where a staff user deletes the invited user could make that user ineligible for issuance of an invite token in the database and invite email. 
     // findInvitable is a guard that closes such window
@@ -146,6 +147,12 @@ export class InvitationService {
 
     if (employeeId !== inviteTokenRecord.employeeId) {
       throw new BadRequestException('Id(s) not matched');
+    }
+
+    const attempts = await this.pendingInvitationStore.registerAttempt(inviteTokenHash, inviteTokenRecord.expiresAt.getTime() - Date.now())
+    if (attempts > MAX_ACTIVATION_ATTEMPTS) {
+      await this.pendingInvitationStore.delete(inviteTokenHash)
+      throw new BadRequestException('MFA challenge expired')
     }
 
     const { valid, timeStep } = await this.mfaService.verifyEnrollmentOtp(employeeId, encryptedSecret, totpDto.totp)
