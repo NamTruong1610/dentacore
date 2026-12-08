@@ -57,7 +57,7 @@ export class PendingInvitationStore {
   async registerAttempt(inviteTokenHash: string, inviteTokenTimeLeftMs: number) {
     return await this.counter.hit(
       InvitationRedisKeys.activationAttempts(inviteTokenHash),
-      Math.min(InvitationCounterTtl.attempt * 1000, inviteTokenTimeLeftMs) / 1000
+      Math.floor(Math.min(InvitationCounterTtl.attempt * 1000, inviteTokenTimeLeftMs) / 1000)
     );
   }
 

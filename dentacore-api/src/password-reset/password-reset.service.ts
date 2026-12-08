@@ -15,6 +15,8 @@ import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
 import { MAX_OTP_FAILURES } from '../auth/auth.constants.js';
+import { PasswordResetStore } from './stores/password-reset.store.js';
+import { MAX_REQ_PER_HOUR, MAX_REQ_PER_MIN, MAX_RESET_ATTEMPTS } from './password-reset.constants.js';
 
 @Injectable()
 export class PasswordResetService {
@@ -28,7 +30,8 @@ export class PasswordResetService {
     private readonly mailService: MailService,
     private readonly passwordHasher: PasswordHasher,
     private readonly sessionStore: SessionStore,
-    private readonly authAttempts: AuthAttemptsStore
+    private readonly authAttempts: AuthAttemptsStore,
+    private readonly passwordResetStore: PasswordResetStore
   ) { }
 
   private readonly PASSWORD_RESET_TOKEN_MINUTES = 15
@@ -37,6 +40,10 @@ export class PasswordResetService {
     return `http://localhost:3000/password/reset#token=${rawToken}`
   }
   async requestPasswordReset(resetDto: PasswordResetRequestDto) {
+    const { lastMinute, lastHour } = await this.passwordResetStore.registerRequest(resetDto.employeeNumber)
+    if (lastMinute > MAX_REQ_PER_MIN || lastHour > MAX_REQ_PER_HOUR) {
+      return
+    }
     // look up employee by number
     await this.txHost.withTransaction(
       async () => {
@@ -92,6 +99,13 @@ export class PasswordResetService {
 
     if (!resetTokenRecord) {
       throw new BadRequestException('Reset token invalid or expired')
+    }
+
+    const attempts = await this.passwordResetStore.registerAttempt(tokenHash, Math.floor(resetTokenRecord.expiresAt.getTime() / 1000))
+    
+    if (attempts > MAX_RESET_ATTEMPTS) {
+      await this.passwordResetRepo.revokeActive(resetTokenRecord.employeeId)    // destroy what's being guessed
+      throw new BadRequestException('OTP invalid or expired')
     }
 
     if (await this.authAttempts.otpFailures(resetTokenRecord.employeeId) >= MAX_OTP_FAILURES) {
