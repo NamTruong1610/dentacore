@@ -23,6 +23,7 @@ import { PasswordResetModule } from './password-reset/password-reset.module.js';
 import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
 
 @Module({
   imports: [
@@ -79,6 +80,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     // '*splat' applies middleware on all routes
-    consumer.apply(ApiKeyMiddleware).forRoutes('*splat')
+    consumer.apply(ApiKeyMiddleware, LoggerMiddleware).forRoutes('*splat')
   }
 }

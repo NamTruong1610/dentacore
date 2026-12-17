@@ -27,6 +27,11 @@ export class AdminService {
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
+    const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
+
+    if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
+      throw new ThrottlerException()
+    }
     await this.txHost.withTransaction(
       async () => {
 
@@ -53,11 +58,7 @@ export class AdminService {
         if (!isChanged) {
           throw new ConflictException(`Failed to update employee's email`)
         }
-        const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
 
-        if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
-          throw new ThrottlerException()
-        }
 
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.email-changed',
