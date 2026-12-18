@@ -11,7 +11,8 @@ import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
 import { MAX_EMAIL_CHANGES } from './admin.constants.js';
-import { ThrottlerException } from '@nestjs/throttler';
+import { ActiveInviteTokenError, ActivePasswordResetTokenError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
+import { EmployeeNotFoundError } from '../employee/employee.errors.js';
 
 @Injectable()
 export class AdminService {
@@ -34,7 +35,7 @@ export class AdminService {
       if (emailChangeAttempts === MAX_EMAIL_CHANGES + 1) {
         this.logger.warn('Email changes throttled for this employee', { employeeId })
       }
-      throw new ThrottlerException()
+      throw new EmailChangeRateLimitedError()
     }
     await this.txHost.withTransaction(
       async () => {
@@ -43,26 +44,25 @@ export class AdminService {
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)
 
         if (!employeeWithTokenCounts) {
-          throw new NotFoundException('Employee not found')
+          throw new EmployeeNotFoundError()
         }
 
         if (employeeWithTokenCounts.primaryEmail !== changeEmailDto.oldEmail) {
-          throw new BadRequestException('Invalid current email')
+          throw new EmployeeNotFoundError()
         }
 
         if (employeeWithTokenCounts._count.inviteTokens > 0) {
-          throw new ConflictException('Active invite token')
+          throw new ActiveInviteTokenError()
         }
         if (employeeWithTokenCounts._count.passwordResetTokens > 0) {
-          throw new ConflictException('Active password reset token')
+          throw new ActivePasswordResetTokenError()
         }
 
         // Change email if employee has no active tokens
         const isChanged = await this.employeeService.changePrimaryEmail(employeeId, employeeWithTokenCounts.primaryEmail, changeEmailDto.newEmail)
         if (!isChanged) {
-          throw new ConflictException(`Failed to update employee's email`)
+          throw new EmailUpdateConflictError()
         }
-
 
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.email-changed',
@@ -102,7 +102,7 @@ export class AdminService {
         const employeeRecord = await this.employeeService.findActiveWithTokens(employeeId)
 
         if (!employeeRecord) {
-          throw new NotFoundException('Employee not found')
+          throw new EmployeeNotFoundError()
         }
         await this.inviteService.revokeAllActiveInviteTokens(employeeRecord.id)
         await this.passwordResetService.revokeAllActiveTokens(employeeRecord.id)
@@ -115,7 +115,7 @@ export class AdminService {
       async () => {
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
-          throw new ConflictException('Failed to deactivate account')
+          throw new DeactivationFailedError()
         }
       }
     )
@@ -127,7 +127,7 @@ export class AdminService {
       async () => {
         const isReactivated = await this.employeeService.reactivateAccount(employeeId)
         if (!isReactivated) {
-          throw new ConflictException('Failed to reactivate account')
+          throw new ReactivationFailedError()
         }
       }
     )

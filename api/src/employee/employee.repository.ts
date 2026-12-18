@@ -4,6 +4,8 @@ import { ConflictException, Injectable } from "@nestjs/common";
 import { ActiveStatus, InviteStatus } from "../generated/prisma/enums.js";
 import { CreateEmployeeDto } from "./dto/create-employee.dto.js";
 import { Prisma } from "../generated/prisma/client.js";
+import { isUniqueViolation } from "../prisma/prisma-errors.js";
+import { EmailInUseError } from "./employee.errors.js";
 
 
 @Injectable()
@@ -31,13 +33,7 @@ export class EmployeeRepository {
         }
       })
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // The .code property can be accessed in a type-safe manner
-        if (error.code === "P2002") {
-          const fields = (error.meta?.target as string[])?.join(', ');
-          throw new ConflictException(`A record with this ${fields} already exists`);
-        }
-      }
+      if (isUniqueViolation(error, 'Employee_primaryEmail_key')) throw new EmailInUseError();
       throw error;
     }
 
@@ -227,13 +223,7 @@ export class EmployeeRepository {
       })
       return count === 1
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // The .code property can be accessed in a type-safe manner
-        if (error.code === "P2002") {
-          const fields = (error.meta?.target as string[])?.join(', ');
-          throw new ConflictException(`Email ${newEmail} already in use`);
-        }
-      }
+      if (isUniqueViolation(error, 'Employee_primaryEmail_key')) throw new EmailInUseError();
       throw error;
     }
 

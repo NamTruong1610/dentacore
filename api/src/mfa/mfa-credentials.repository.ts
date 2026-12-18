@@ -2,6 +2,8 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma";
 import { ConflictException, Injectable } from "@nestjs/common";
 import { Prisma } from "../generated/prisma/client.js";
+import { isUniqueViolation } from "../prisma/prisma-errors.js";
+import { MfaAlreadyEnrolledError } from "./mfa.errors.js";
 
 @Injectable()
 export class MfaCredentialsRepository {
@@ -13,13 +15,7 @@ export class MfaCredentialsRepository {
         data: { encryptedSecret, employeeId, lastUsedTimeStep: timeStep }
       })
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError) {
-        // The .code property can be accessed in a type-safe manner
-        if (error.code === "P2002") {
-          const fields = (error.meta?.target as string[])?.join(', ');
-          throw new ConflictException(`Invalid setup. Try again`);
-        }
-      }
+      if (isUniqueViolation(error, 'MfaCredentials_employeeId_key')) throw new MfaAlreadyEnrolledError();
       throw error;
     }
 
