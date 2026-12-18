@@ -5,48 +5,36 @@ import { REDIS_AUTH, REDIS_CACHE } from './redis.constants.js';
 import { RedisUtils } from './redis.utils.js';
 import { AttemptCounter } from './attempt-counter.js';
 
+function createRedisClient(url: string, name: string): Redis {
+  const logger = new Logger(name);
+  const client = new Redis(url, { enableAutoPipelining: true, maxRetriesPerRequest: 3 });
+  let down = false;
+
+  // ioredis re-emits 'error' on every reconnect attempt; log only the first per outage.
+  client.on('error', (err) => {
+    if (down) return;
+    down = true;
+    logger.error('Connection error; reconnecting', err);
+  });
+  client.on('ready', () => {
+    logger.log(down ? 'Reconnected' : 'Connected');
+    down = false;
+  });
+  return client;
+}
+
 @Global()
 @Module({
   providers: [
     {
       provide: REDIS_AUTH, 
       inject: [ConfigService],
-      useFactory: (config: ConfigService): Redis => {
-        const logger = new Logger('RedisSession');
-
-        const client = new Redis(config.getOrThrow<string>('REDIS_AUTH_URL'), {
-          // Batches concurrent commands from many requests into one round trip.
-          enableAutoPipelining: true,
-          // Fail a command after 3 reconnect attempts instead of hanging the request.
-          maxRetriesPerRequest: 3,
-        });
-
-        // Log only. ioredis reconnects on its own; throwing here would crash the process.
-        client.on('error', (err) => logger.error(`Session Redis error: ${err.message}`));
-        client.on('ready', () => logger.log('Connected to session Redis'));
-
-        return client;
-      },
+      useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_AUTH_URL'), 'RedisSession'),
     },
     {
       provide: REDIS_CACHE, 
       inject: [ConfigService],
-      useFactory: (config: ConfigService): Redis => {
-        const logger = new Logger('RedisCache');
-
-        const client = new Redis(config.getOrThrow<string>('REDIS_CACHE_URL'), {
-          // Batches concurrent commands from many requests into one round trip.
-          enableAutoPipelining: true,
-          // Fail a command after 3 reconnect attempts instead of hanging the request.
-          maxRetriesPerRequest: 3,
-        });
-
-        // Log only. ioredis reconnects on its own; throwing here would crash the process.
-        client.on('error', (err) => logger.error(`Cache Redis error: ${err.message}`));
-        client.on('ready', () => logger.log('Connected to cache Redis'));
-
-        return client;
-      },
+      useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_CACHE_URL'), 'RedisCache'),
     },
     RedisUtils,
     AttemptCounter
