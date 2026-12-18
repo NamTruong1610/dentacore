@@ -1,7 +1,6 @@
 import { TransactionHost } from "@nestjs-cls/transactional";
 import { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma";
-import { ConflictException, Injectable } from "@nestjs/common";
-import { Prisma } from "../generated/prisma/client.js";
+import { Injectable } from "@nestjs/common";
 import { isUniqueViolation } from "../prisma/prisma-errors.js";
 import { MfaAlreadyEnrolledError } from "./mfa.errors.js";
 

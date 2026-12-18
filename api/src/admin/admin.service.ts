@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EmployeeService } from '../employee/employee.service.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -11,7 +11,7 @@ import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
 import { MAX_EMAIL_CHANGES } from './admin.constants.js';
-import { ActiveInviteTokenError, ActivePasswordResetTokenError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
+import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
 import { EmployeeNotFoundError } from '../employee/employee.errors.js';
 
 @Injectable()
@@ -48,7 +48,7 @@ export class AdminService {
         }
 
         if (employeeWithTokenCounts.primaryEmail !== changeEmailDto.oldEmail) {
-          throw new EmployeeNotFoundError()
+          throw new CurrentEmailMismatchError()
         }
 
         if (employeeWithTokenCounts._count.inviteTokens > 0) {
