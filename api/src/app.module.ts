@@ -24,6 +24,8 @@ import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
+import { APP_FILTER } from '@nestjs/core';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 
 @Module({
   imports: [
@@ -68,6 +70,8 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
   controllers: [AppController],
   providers: [
     AppService,
+    // Registered here rather than with app.useGlobalFilters() so the filter can use dependency injection.
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
     {
       provide: PostgresOutboxStore,
       inject: [PrismaService, OutboxStorage],
