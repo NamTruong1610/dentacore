@@ -12,6 +12,7 @@ import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name)
   constructor(
     private readonly tokenService: TokenService,
     private readonly employeeService: EmployeeService,
@@ -20,7 +21,6 @@ export class AuthService {
     private readonly mfaChallengeStore: MfaChallengeStore,
     private readonly sessionStore: SessionStore,
     private readonly authAttempts: AuthAttemptsStore,
-    private readonly logger = new Logger(AuthService.name)
   ) { }
 
   private async registerLoginFailure(employeeNumber: string) {
@@ -46,7 +46,7 @@ export class AuthService {
     const passwordMatched = await this.passwordHasher.compare(loginPasswordDto.password, employeeRecord.passwordHash)
 
     if (!passwordMatched) {
-      await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
+      await this.registerLoginFailure(loginPasswordDto.employeeNumber)
       throw new UnauthorizedException('Invalid credentials')
     }
 

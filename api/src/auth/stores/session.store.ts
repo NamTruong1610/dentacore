@@ -14,7 +14,6 @@ export class SessionStore {
     private readonly redisUtils: RedisUtils
   ) { }
 
-
   private readonly logger = new Logger(SessionStore.name);
 
   private async undoCreate(employeeId: string, sessionIdHash: string) {

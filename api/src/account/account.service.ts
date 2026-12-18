@@ -15,6 +15,7 @@ import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../auth/auth.constants.j
 
 @Injectable()
 export class AccountService {
+  private readonly logger = new Logger(AccountService.name)
   constructor(
     private readonly employeeService: EmployeeService,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
@@ -25,7 +26,6 @@ export class AccountService {
     private readonly mfaService: MfaService,
     private readonly authAttempts: AuthAttemptsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
-    private readonly logger = new Logger(AccountService.name)
   ) { }
 
   private async registerStepUpFailure(employeeId: string) {

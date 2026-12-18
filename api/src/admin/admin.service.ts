@@ -15,6 +15,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name)
   constructor(
     private readonly employeeService: EmployeeService,
     private readonly passwordResetService: PasswordResetService,
@@ -24,7 +25,6 @@ export class AdminService {
     private readonly adminLimitsStore: AdminLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
-    private readonly logger = new Logger(AdminService.name)
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {

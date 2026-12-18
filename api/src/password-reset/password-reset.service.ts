@@ -20,6 +20,7 @@ import { MAX_REQ_PER_HOUR, MAX_REQ_PER_MIN, MAX_RESET_ATTEMPTS } from './passwor
 
 @Injectable()
 export class PasswordResetService {
+  private readonly logger = new Logger(PasswordResetService.name)
   constructor(
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
@@ -32,7 +33,6 @@ export class PasswordResetService {
     private readonly sessionStore: SessionStore,
     private readonly authAttempts: AuthAttemptsStore,
     private readonly passwordResetStore: PasswordResetStore,
-    private readonly logger = new Logger(PasswordResetService.name)
   ) { }
 
   private readonly PASSWORD_RESET_TOKEN_MINUTES = 15

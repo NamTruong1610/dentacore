@@ -20,6 +20,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 
 @Injectable()
 export class InvitationService {
+  private readonly logger = new Logger(InvitationService.name)
   constructor(
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly passwordHasher: PasswordHasher,
@@ -30,7 +31,6 @@ export class InvitationService {
     private readonly inviteTokenRepo: InviteTokenRepository,
     private readonly pendingInvitationStore: PendingInvitationStore,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
-    private readonly logger = new Logger(InvitationService.name)
   ) { }
 
   private INVITE_DURATION: number = 7 * 24 * 60 * 60 * 1000;

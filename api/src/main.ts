@@ -7,8 +7,12 @@ import cookieParser from 'cookie-parser';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: new ConsoleLogger({
-      logLevels:  ['error', 'warn', 'debug', 'fatal', 'log', 'verbose'],
-      json: true,
+      logLevels: ['error', 'warn', 'debug', 'fatal', 'log', 'verbose'],
+      json: process.env.LOG_JSON === 'true',
+      redact: [
+        'password', 'currentPassword', 'newPassword', 'retypedPassword', 'rawPassword',
+        'otp', 'totp', 'inviteToken', 'resetToken', 'mfaChallengeIdRaw', 'nationalId',
+      ],
     }),
   });
   app.set('trust proxy', 'loopback');

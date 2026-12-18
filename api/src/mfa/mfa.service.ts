@@ -5,10 +5,10 @@ import { MfaCredentialsRepository } from './mfa-credentials.repository.js';
 
 @Injectable()
 export class MfaService {
+  private readonly logger = new Logger(MfaService.name)
   constructor(
     private readonly secretCipher: SecretCipherService,
     private readonly mfaCredentialsRepo: MfaCredentialsRepository,
-    private readonly logger = new Logger(MfaService.name)
   ) { }
 
   createSecret() {
