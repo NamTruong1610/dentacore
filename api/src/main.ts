@@ -10,7 +10,6 @@ async function bootstrap() {
       logLevels:  ['error', 'warn', 'debug', 'fatal', 'log', 'verbose'],
       json: true,
     }),
-    bufferLogs: true
   });
   app.set('trust proxy', 'loopback');
   app.useGlobalPipes(new ValidationPipe());

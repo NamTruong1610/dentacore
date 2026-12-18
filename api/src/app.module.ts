@@ -80,6 +80,6 @@ import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     // '*splat' applies middleware on all routes
-    consumer.apply(ApiKeyMiddleware, LoggerMiddleware).forRoutes('*splat')
+    consumer.apply(LoggerMiddleware, ApiKeyMiddleware).forRoutes('*splat')
   }
 }

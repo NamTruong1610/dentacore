@@ -19,12 +19,13 @@ export class SessionStore {
 
   private async undoCreate(employeeId: string, sessionIdHash: string) {
     try {
-      await this.redis.multi()
+      const results = await this.redis.multi()
         .del(RedisKeys.session(sessionIdHash))
         .srem(RedisKeys.userSessions(employeeId), sessionIdHash)
         .exec();
+      this.redisUtils.assertExecOk(results, 'undo create session')
     } catch (cleanupErr) {
-      this.logger.error(`Failed to undo session create for ${employeeId}: ${cleanupErr}`);
+      this.logger.error('Connection failure', cleanupErr, { employeeId });
     }
   }
 
@@ -67,8 +68,8 @@ export class SessionStore {
     // Prune expired sessions
     try {
       await this.pruneExpired(employeeId)
-    } catch  {
-      this.logger.error(`Failed to prune expired sessions`);
+    } catch(err)  {
+      this.logger.error('Failed to prune expired sessions', err, { employeeId })
     }
 
     return { sessionIdRaw, absoluteExpiresAt }
@@ -93,7 +94,7 @@ export class SessionStore {
       try {
         await this.revoke(parsedPayload.id, sessionIdHash)
       } catch(error) {
-        this.logger.error(`Failed to revoke session ${sessionIdHash}`, error instanceof Error ? error.stack : String(error))
+        this.logger.error('Failed to revoke expired session', error, { employeeId: parsedPayload.id })
       }
       
       return null
