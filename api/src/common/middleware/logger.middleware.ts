@@ -1,4 +1,3 @@
-
 import { Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import type { Request, Response, NextFunction } from 'express';
 import { CurrentUserPayload } from '../../auth/decorators/current-user.decorator.js';
