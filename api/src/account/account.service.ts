@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -24,8 +24,16 @@ export class AccountService {
     private readonly sessionStore: SessionStore,
     private readonly mfaService: MfaService,
     private readonly authAttempts: AuthAttemptsStore,
-    private readonly outbox: Outbox<Prisma.TransactionClient>
+    private readonly outbox: Outbox<Prisma.TransactionClient>,
+    private readonly logger = new Logger(AccountService.name)
   ) { }
+
+  private async registerStepUpFailure(employeeId: string) {
+    const failures = await this.authAttempts.registerStepUpFailure(employeeId)
+    if (failures === MAX_STEP_UP_FAILURES) {
+      this.logger.warn('Password change locked: too many failed attempts', { employeeId })
+    }
+  }
 
   async changePassword(employeeId: string, sessionIdHash: string, changePasswordDto: ChangePasswordDto) {
     if (changePasswordDto.newPassword !== changePasswordDto.retypedPassword) {
@@ -44,9 +52,8 @@ export class AccountService {
 
     const isCorrectPassword = await this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
 
-
     if (!isCorrectPassword) {
-      await this.authAttempts.registerStepUpFailure(employeeRecord.id)
+      await this.registerStepUpFailure(employeeRecord.id)
       throw new BadRequestException('Invalid password');
     }
 
@@ -67,8 +74,11 @@ export class AccountService {
         const isVerifiedOtp = await this.mfaService.verifyAndClaim(employeeId, changePasswordDto.otp)
 
         if (!isVerifiedOtp) {
-          await this.authAttempts.registerOtpFailure(employeeRecord.id)
-          await this.authAttempts.registerStepUpFailure(employeeRecord.id)
+          const otpFailures = await this.authAttempts.registerOtpFailure(employeeRecord.id)
+          if (otpFailures === MAX_OTP_FAILURES) {
+            this.logger.warn('OTP locked: too many failed codes', { employeeId: employeeRecord.id })
+          }
+          await this.registerStepUpFailure(employeeRecord.id)
           throw new BadRequestException('Invalid OTP')
         }
 
@@ -99,7 +109,10 @@ export class AccountService {
   async sendPasswordChangeSuccessEmail(msg: { employeeId: string }) {
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
-    if (!employeeRecord || !employeeRecord.primaryEmail) return
+    if (!employeeRecord || !employeeRecord.primaryEmail) {
+      this.logger.log('Password-changed email not sent: no active employee with an email', { employeeId: msg.employeeId })
+      return
+    }
 
     await this.mailService.sendPasswordChanged(employeeRecord.primaryEmail)
   }

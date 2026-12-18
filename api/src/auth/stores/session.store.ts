@@ -25,7 +25,7 @@ export class SessionStore {
         .exec();
       this.redisUtils.assertExecOk(results, 'undo create session')
     } catch (cleanupErr) {
-      this.logger.error('undo create session: command failed', cleanupErr, { employeeId });
+      this.logger.error('Failed to undo session create', cleanupErr, { employeeId });
     }
   }
 

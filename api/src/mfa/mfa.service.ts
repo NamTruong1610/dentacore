@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { generateSecret, verify, generateURI } from "otplib";
 import { SecretCipherService } from '../common/crypto/secret-cipher.service.js';
 import { MfaCredentialsRepository } from './mfa-credentials.repository.js';
@@ -8,6 +8,7 @@ export class MfaService {
   constructor(
     private readonly secretCipher: SecretCipherService,
     private readonly mfaCredentialsRepo: MfaCredentialsRepository,
+    private readonly logger = new Logger(MfaService.name)
   ) { }
 
   createSecret() {
@@ -64,6 +65,7 @@ export class MfaService {
     const isValidTimeStep = await this.mfaCredentialsRepo.advanceLastUsedTimeStep(employeeId, otpVerificationObj.timeStep)
 
     if (!isValidTimeStep) {
+      this.logger.warn('TOTP code reused concurrently', { employeeId });
       return false;
     }
     return true

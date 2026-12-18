@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
@@ -29,7 +29,8 @@ export class InvitationService {
     private readonly employeeService: EmployeeService,
     private readonly inviteTokenRepo: InviteTokenRepository,
     private readonly pendingInvitationStore: PendingInvitationStore,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly logger = new Logger(InvitationService.name)
   ) { }
 
   private INVITE_DURATION: number = 7 * 24 * 60 * 60 * 1000;
@@ -45,6 +46,15 @@ export class InvitationService {
     // Mark invte switch the invite status to INVITED
     // Add message to handler and commits or roll back message 
 
+    const inviteAttempts = await this.pendingInvitationStore.registerInviteSend(email)
+
+    if (inviteAttempts > MAX_INVITE_SENDS) {
+      if (inviteAttempts === MAX_INVITE_SENDS + 1) {
+        this.logger.warn('Invite sending throttled for this email', { issuerId })
+      }
+      throw new ThrottlerException()
+    }
+
     await this.txHost.withTransaction(
       async () => {
         const employeeRecord = await this.employeeService.findUninvitedByEmail(email)
@@ -57,12 +67,6 @@ export class InvitationService {
         const issuerRecord = await this.employeeService.findActiveWithNationalId(issuerId)
 
         if (!issuerRecord) throw new UnauthorizedException()
-
-        const inviteAttempts = await this.pendingInvitationStore.registerInviteSend(email)
-
-        if (inviteAttempts > MAX_INVITE_SENDS) {
-          throw new ThrottlerException()
-        }
 
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
@@ -88,7 +92,10 @@ export class InvitationService {
     // Before the message is processed, a small window where a staff user deletes the invited user could make that user ineligible for issuance of an invite token in the database and invite email. 
     // findInvitable is a guard that closes such window
     const employee = await this.employeeService.findInvitable(msg.employeeId);
-    if (!employee) return;
+    if (!employee) {
+      this.logger.log('Invite email not sent: employee no longer invitable', { employeeId: msg.employeeId });
+      return;
+    }
     const rawToken = this.tokenService.generate();
     await this.inviteTokenRepo.createInviteToken(employee.id, msg.email, this.tokenService.digest(rawToken), new Date(Date.now() + this.INVITE_DURATION), msg.issuerNationalId);
     await this.mailService.sendInvite(msg.email, this.acceptUrl(rawToken), employee.employeeNumber);
@@ -153,11 +160,18 @@ export class InvitationService {
     const { passwordHash, encryptedSecret, employeeId } = parsedPayload
 
     if (employeeId !== inviteTokenRecord.employeeId) {
-      throw new BadRequestException('Id(s) not matched');
+      this.logger.error('Pending invitation does not match invite token', {
+        pendingEmployeeId: employeeId,
+        tokenEmployeeId: inviteTokenRecord.employeeId,
+      });
+      throw new BadRequestException('Invite token invalid or expired');
     }
 
     const attempts = await this.pendingInvitationStore.registerAttempt(inviteTokenHash, inviteTokenRecord.expiresAt.getTime() - Date.now())
     if (attempts > MAX_ACTIVATION_ATTEMPTS) {
+      if (attempts === MAX_ACTIVATION_ATTEMPTS + 1) {
+        this.logger.warn('Invite activation blocked: too many attempts', { employeeId })
+      }
       await this.pendingInvitationStore.delete(inviteTokenHash)
       throw new BadRequestException('MFA challenge expired')
     }

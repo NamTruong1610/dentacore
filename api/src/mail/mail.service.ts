@@ -1,13 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createTransport, Transporter } from 'nodemailer';
-
-
-
+import { createTransport, SendMailOptions, Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailService {
   private readonly transporter: Transporter;
+  private readonly logger = new Logger(MailService.name)
   private escapeHtml(value: string): string {
     return value
       .replace(/&/g, '&amp;')
@@ -22,6 +20,15 @@ export class MailService {
     if (!domain) return '***';
     const visible = local.slice(0, Math.min(2, local.length - 1));
     return `${visible}${'*'.repeat(Math.max(local.length - visible.length, 1))}@${domain}`;
+  }
+
+  private async send(kind: string, to: string, mail: Omit<SendMailOptions, 'from' | 'to'>): Promise<void> {
+    const info = await this.transporter.sendMail({
+      from: this.config.getOrThrow<string>('MAIL_FROM'),
+      to,
+      ...mail,
+    });
+    this.logger.log('Email sent', { kind, to: this.maskEmail(to), messageId: info.messageId });
   }
 
   constructor(private readonly config: ConfigService) {
@@ -40,9 +47,7 @@ export class MailService {
     const name = this.escapeHtml(to);
     const number = this.escapeHtml(employeeNo);
     const url = this.escapeHtml(inviteUrl);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('invite', to, {
       subject: 'You have been invited to Dentacore',
       text: [
         `Hi ${to},`,
@@ -76,9 +81,7 @@ export class MailService {
   ): Promise<void> {
     const name = this.escapeHtml(to);
     const url = this.escapeHtml(resetUrl);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('password-reset', to, {
       subject: 'Reset your Dentacore password',
       text: [
         `Hi ${to},`,
@@ -102,9 +105,7 @@ export class MailService {
 
   async sendPasswordResetSuccess(to: string) {
     const name = this.escapeHtml(to);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('password-reset-success', to, {
       subject: 'Your Dentacore password was changed',
       text: [
         `Hi ${to},`,
@@ -127,9 +128,7 @@ export class MailService {
 
   async sendPasswordChanged(to: string): Promise<void> {
     const name = this.escapeHtml(to);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('password-changed', to, {
       subject: 'Your Dentacore password was changed',
       text: [
         `Hi ${to},`,
@@ -154,9 +153,7 @@ export class MailService {
     const name = this.escapeHtml(to);
     const masked = this.maskEmail(newEmail);
     const maskedHtml = this.escapeHtml(masked);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('email-changed-old-address', to, {
       subject: 'The email address on your Dentacore account was changed',
       text: [
         `Hi ${to},`,
@@ -179,9 +176,7 @@ export class MailService {
 
   async sendEmailChangedToNewAddress(to: string): Promise<void> {
     const name = this.escapeHtml(to);
-    await this.transporter.sendMail({
-      from: this.config.getOrThrow<string>('MAIL_FROM'),
-      to,
+    await this.send('email-changed-new-address', to, {
       subject: 'This is now the email address for your Dentacore account',
       text: [
         `Hi ${to},`,

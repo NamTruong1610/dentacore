@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { LoginPasswordDto } from './dto/login-password.dto.js';
 import { TokenService } from '../common/crypto/token.service.js';
 import { EmployeeService } from '../employee/employee.service.js';
@@ -19,8 +19,16 @@ export class AuthService {
     private readonly mfaService: MfaService,
     private readonly mfaChallengeStore: MfaChallengeStore,
     private readonly sessionStore: SessionStore,
-    private readonly authAttempts: AuthAttemptsStore
+    private readonly authAttempts: AuthAttemptsStore,
+    private readonly logger = new Logger(AuthService.name)
   ) { }
+
+  private async registerLoginFailure(employeeNumber: string) {
+    const failures = await this.authAttempts.registerLoginFailure(employeeNumber)
+    if (failures === MAX_LOGIN_ATTEMPTS) {
+      this.logger.warn('Login locked: too many failed attempts', { employeeNumber })
+    }
+  }
 
   async login(loginPasswordDto: LoginPasswordDto) {
 
@@ -31,7 +39,7 @@ export class AuthService {
     const employeeRecord = await this.employeeService.findActiveByEmployeeNo(loginPasswordDto.employeeNumber)
 
     if (!employeeRecord) {
-      await this.authAttempts.registerLoginFailure(loginPasswordDto.employeeNumber)
+      await this.registerLoginFailure(loginPasswordDto.employeeNumber)
       throw new UnauthorizedException('Invalid credentials')
     }
 
@@ -44,7 +52,7 @@ export class AuthService {
 
     const mfaChallengeIdRaw = await this.mfaChallengeStore.create(employeeRecord.id, loginPasswordDto.rememberMe)
 
-    await this.authAttempts.clearLoginFailures(loginPasswordDto.employeeNumber) 
+    await this.authAttempts.clearLoginFailures(loginPasswordDto.employeeNumber)
     return mfaChallengeIdRaw
   }
 
@@ -60,6 +68,9 @@ export class AuthService {
 
     const attempts = await this.mfaChallengeStore.registerAttempt(mfaChallengeIdHash)
     if (attempts > MAX_CHALLENGE_ATTEMPTS) {
+      if (attempts === MAX_CHALLENGE_ATTEMPTS + 1) {
+        this.logger.warn('MFA challenge revoked: too many attempts', { employeeId: parsedMfaPayload.employeeId })
+      }
       await this.mfaChallengeStore.consume(mfaChallengeIdHash)
       throw new UnauthorizedException('Invalid credentials')
     }
@@ -79,7 +90,10 @@ export class AuthService {
 
     const claimed = await this.mfaService.verifyAndClaim(employeeRecord.id, verifyOtpDto.otp)
     if (!claimed) {
-      await this.authAttempts.registerOtpFailure(employeeRecord.id)
+      const otpFailures = await this.authAttempts.registerOtpFailure(employeeRecord.id)
+      if (otpFailures === MAX_OTP_FAILURES) {
+        this.logger.warn('OTP locked: too many failed codes', { employeeId: employeeRecord.id })
+      }
       throw new UnauthorizedException('Invalid credentials');
     }
 

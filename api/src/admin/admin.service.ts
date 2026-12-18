@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { EmployeeService } from '../employee/employee.service.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -23,13 +23,17 @@ export class AdminService {
     private readonly sessionStore: SessionStore,
     private readonly adminLimitsStore: AdminLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly logger = new Logger(AdminService.name)
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
     const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
 
     if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
+      if (emailChangeAttempts === MAX_EMAIL_CHANGES + 1) {
+        this.logger.warn('Email changes throttled for this employee', { employeeId })
+      }
       throw new ThrottlerException()
     }
     await this.txHost.withTransaction(

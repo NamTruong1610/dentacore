@@ -7,9 +7,15 @@ import { AttemptCounter } from './attempt-counter.js';
 
 function createRedisClient(url: string, name: string): Redis {
   const logger = new Logger(name);
-  const client = new Redis(url, { enableAutoPipelining: true, maxRetriesPerRequest: 3 });
+  const client = new Redis(url, {
+    // Batches concurrent commands from many requests into one round trip.
+    enableAutoPipelining: true,
+    // Fail a command after 3 reconnect attempts instead of hanging the request.
+    maxRetriesPerRequest: 3,
+  });
   let down = false;
 
+  // Log only. ioredis reconnects on its own; throwing here would crash the process.
   // ioredis re-emits 'error' on every reconnect attempt; log only the first per outage.
   client.on('error', (err) => {
     if (down) return;
@@ -27,12 +33,12 @@ function createRedisClient(url: string, name: string): Redis {
 @Module({
   providers: [
     {
-      provide: REDIS_AUTH, 
+      provide: REDIS_AUTH,
       inject: [ConfigService],
       useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_AUTH_URL'), 'RedisSession'),
     },
     {
-      provide: REDIS_CACHE, 
+      provide: REDIS_CACHE,
       inject: [ConfigService],
       useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_CACHE_URL'), 'RedisCache'),
     },
@@ -45,7 +51,7 @@ export class RedisModule implements OnApplicationShutdown {
   constructor(
     @Inject(REDIS_AUTH) private readonly authClient: Redis,
     @Inject(REDIS_CACHE) private readonly cacheClient: Redis
-  ) {}
+  ) { }
 
   // quit() lets in-flight commands finish; disconnect() would drop them.
   // Runs on SIGTERM only if main.ts calls app.enableShutdownHooks().
