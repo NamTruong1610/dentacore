@@ -40,6 +40,7 @@ import { DomainError } from './common/errors/domain.error.js';
       retry: { 
         attempts: 10, 
         backoff: { delay: '1s', maxDelay: '1m' },
+        // Business failures (DomainError) won't succeed on retry; dead-letter them at once. Retry everything else.
         retryIf: (error) => !(error instanceof DomainError), 
       },
     }),

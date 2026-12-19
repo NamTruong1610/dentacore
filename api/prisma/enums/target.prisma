@@ -2,4 +2,5 @@ enum Target {
   EMPLOYEE
   ROLE
   PERMISSION
+  OUTBOX
 }
