@@ -1,17 +1,18 @@
 import { Global, Inject, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Redis } from 'ioredis';
+import { Redis, RedisOptions } from 'ioredis';
 import { REDIS_AUTH, REDIS_CACHE } from './redis.constants.js';
 import { RedisUtils } from './redis.utils.js';
 import { AttemptCounter } from './attempt-counter.js';
 
-function createRedisClient(url: string, name: string): Redis {
+function createRedisClient(url: string, name: string, overrides: RedisOptions = {}): Redis {
   const logger = new Logger(name);
   const client = new Redis(url, {
     // Batches concurrent commands from many requests into one round trip.
     enableAutoPipelining: true,
     // Fail a command after 3 reconnect attempts instead of hanging the request.
     maxRetriesPerRequest: 3,
+    ...overrides
   });
   let down = false;
 
@@ -40,7 +41,7 @@ function createRedisClient(url: string, name: string): Redis {
     {
       provide: REDIS_CACHE,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_CACHE_URL'), 'RedisCache'),
+      useFactory: (config: ConfigService): Redis => createRedisClient(config.getOrThrow<string>('REDIS_CACHE_URL'), 'RedisCache', { commandTimeout: 500 }),
     },
     RedisUtils,
     AttemptCounter
