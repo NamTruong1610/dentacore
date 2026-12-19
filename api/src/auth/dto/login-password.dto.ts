@@ -4,7 +4,7 @@ import { IsBoolean, IsNotEmpty, IsString } from "class-validator";
 export class LoginPasswordDto {
   @IsNotEmpty()
   @IsString()
-  @Transform(({ value }) => (value.trim()))
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   employeeNumber: string
 
   @IsNotEmpty()

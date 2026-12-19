@@ -4,13 +4,13 @@ import { IsNotEmpty, IsString, IsStrongPassword, Matches, MaxLength } from "clas
 export class PasswordResetConfirmDto {
   @IsNotEmpty()
   @IsString()
-  @Transform(({ value }) => (value.trim()))
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @Matches(/^\d{6}$/)
   totp: string
 
   @IsNotEmpty()
   @IsString()
-  @Transform(({ value }) => (value.trim()))
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   resetToken: string
 
   @IsString()

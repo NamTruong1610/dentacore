@@ -15,7 +15,11 @@ async function bootstrap() {
     }),
   });
   app.set('trust proxy', 'loopback');
-  app.useGlobalPipes(new ValidationPipe());
+  app.useGlobalPipes(new ValidationPipe({
+    transform: true,             // controllers receive the @Transform-ed DTO instance, not the raw body
+    whitelist: true,             // drop properties the DTO doesn't declare
+    forbidNonWhitelisted: true,  // ...and reject the request instead of silently dropping them
+  }));
   app.use(cookieParser(process.env.COOKIE_SIGNATURE));
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3000);
