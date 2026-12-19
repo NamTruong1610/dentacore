@@ -55,6 +55,7 @@ import { DomainError } from './common/errors/domain.error.js';
       ],
     }),
     ThrottlerModule.forRoot({
+      errorMessage: 'Too many requests. Try again later.',
       throttlers: [
         // 100 requests per minute
         {

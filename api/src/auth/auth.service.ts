@@ -54,7 +54,7 @@ export class AuthService {
     const mfaChallengeIdRaw = await this.mfaChallengeStore.create(employeeRecord.id, loginPasswordDto.rememberMe)
 
     await this.authAttempts.clearLoginFailures(loginPasswordDto.employeeNumber)
-    return mfaChallengeIdRaw
+    return { mfaChallengeIdRaw }
   }
 
   async verifyOtp(verifyOtpDto: VerifyOtpDto, ip: string, userAgent: string | undefined) {

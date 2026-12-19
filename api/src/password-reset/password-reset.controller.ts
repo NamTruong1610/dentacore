@@ -15,7 +15,7 @@ export class PasswordResetController {
 
   @Throttle({ default: { limit: 5, ttl: 60 * 1000 } })
   @Post('request')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async sendPasswordResetRequest(@Body() passwordResetDto: PasswordResetRequestDto) {
     return this.passwordResetService.requestPasswordReset(passwordResetDto)
   }
@@ -29,7 +29,7 @@ export class PasswordResetController {
 
   @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
   @Post('token/confirm')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async confirm(@Body() passwordResetConfirmDto: PasswordResetConfirmDto) {
     return this.passwordResetService.confirm(passwordResetConfirmDto)
   }
