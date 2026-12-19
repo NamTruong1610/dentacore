@@ -12,7 +12,7 @@ export class AccountController {
   ) {}
 
   @Post('password')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @CurrentUser() user: CurrentUserPayload,
     @Body() changePasswordDto: ChangePasswordDto,

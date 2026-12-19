@@ -23,6 +23,10 @@ import { PasswordResetModule } from './password-reset/password-reset.module.js';
 import { AccountModule } from './account/account.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
+import { APP_FILTER } from '@nestjs/core';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { DomainError } from './common/errors/domain.error.js';
 
 @Module({
   imports: [
@@ -33,7 +37,12 @@ import { ThrottlerModule } from '@nestjs/throttler';
     CryptoModule,
     OutboxModule.forRoot({
       relay: { pollInterval: '1s' },
-      retry: { attempts: 10, backoff: { delay: '1s', maxDelay: '1m' } },
+      retry: { 
+        attempts: 10, 
+        backoff: { delay: '1s', maxDelay: '1m' },
+        // Business failures (DomainError) won't succeed on retry; dead-letter them at once. Retry everything else.
+        retryIf: (error) => !(error instanceof DomainError), 
+      },
     }),
     ClsModule.forRoot({
       global: true,
@@ -46,6 +55,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
       ],
     }),
     ThrottlerModule.forRoot({
+      errorMessage: 'Too many requests. Try again later.',
       throttlers: [
         // 100 requests per minute
         {
@@ -67,6 +77,8 @@ import { ThrottlerModule } from '@nestjs/throttler';
   controllers: [AppController],
   providers: [
     AppService,
+    // Registered here rather than with app.useGlobalFilters() so the filter can use dependency injection.
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
     {
       provide: PostgresOutboxStore,
       inject: [PrismaService, OutboxStorage],
@@ -79,6 +91,6 @@ import { ThrottlerModule } from '@nestjs/throttler';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     // '*splat' applies middleware on all routes
-    consumer.apply(ApiKeyMiddleware).forRoutes('*splat')
+    consumer.apply(LoggerMiddleware, ApiKeyMiddleware).forRoutes('*splat')
   }
 }

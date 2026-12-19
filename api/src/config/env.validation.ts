@@ -16,6 +16,11 @@ const port: Check = (v) => {
   return Number.isInteger(n) && n >= 1 && n <= 65535 ? null : 'must be an integer port between 1 and 65535';
 };
 
+const oneOf =
+  (...allowed: string[]): Check =>
+    (v) =>
+      allowed.includes(v) ? null : `must be one of: ${allowed.join(', ')}`;
+
 const booleanString: Check = (v) => (v === 'true' || v === 'false' ? null : "must be 'true' or 'false'");
 
 const base64Key32: Check = (v) => {
@@ -47,6 +52,8 @@ const REQUIRED: Record<string, Check> = {
 const OPTIONAL: Record<string, Check> = {
   PORT: port, // defaults to 3000 in main.ts
   SMTP_SECURE: booleanString, // treated as false when unset
+  NEST_LOG_LEVEL: oneOf('verbose', 'debug', 'log', 'warn', 'error', 'fatal'), // lowest level logged; all levels when unset
+  LOG_JSON: booleanString, // one JSON object per line when 'true'; readable text otherwise
 };
 
 export function validateEnv(config: Env): Env {

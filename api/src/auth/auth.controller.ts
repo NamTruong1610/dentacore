@@ -1,3 +1,4 @@
+import type { Response } from 'express';
 import { Body, Controller, Headers, HttpCode, HttpStatus, Ip, Post, Res } from '@nestjs/common';
 import { LoginPasswordDto } from './dto/login-password.dto.js';
 import { AuthService } from './auth.service.js';
@@ -26,7 +27,7 @@ export class AuthController {
 
   @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
   @Post('verify')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async verifyOtp(
     @Body() verifyOtpDto: VerifyOtpDto,
     @Ip() ip: string,
@@ -35,7 +36,7 @@ export class AuthController {
     // Otherwise you would need to send response manually, like: `res.json({data})`
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { sessionIdRaw, rememberMe, absoluteExpiresAt } = await this.authService.verifyOtp(verifyOtpDto, ip, userAgent )
+    const { sessionIdRaw, rememberMe, absoluteExpiresAt } = await this.authService.verifyOtp(verifyOtpDto, ip, userAgent)
     this.adapterHost.httpAdapter.setCookie(res, SESSION_COOKIE, sessionIdRaw, {
       sameSite: 'strict',
       maxAge: rememberMe === true ? Math.floor((absoluteExpiresAt - Date.now()) / 1000) : undefined,

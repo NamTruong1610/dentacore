@@ -4,6 +4,6 @@ import { IsNotEmpty, IsString } from "class-validator";
 export class PasswordResetTokenDto {
   @IsNotEmpty()
   @IsString()
-  @Transform(({ value }) => (value.trim()))
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   resetToken: string
 }

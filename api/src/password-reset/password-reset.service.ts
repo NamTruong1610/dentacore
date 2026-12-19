@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
 import { Outbox } from '@nestjs/outbox';
 import { Prisma } from '../generated/prisma/client.js';
@@ -17,9 +17,14 @@ import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
 import { MAX_OTP_FAILURES } from '../auth/auth.constants.js';
 import { PasswordResetStore } from './stores/password-reset.store.js';
 import { MAX_REQ_PER_HOUR, MAX_REQ_PER_MIN, MAX_RESET_ATTEMPTS } from './password-reset.constants.js';
+import { ResetTokenInvalidError } from './password-reset.errors.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
+import { InvalidOtpError } from '../mfa/mfa.errors.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
 
 @Injectable()
 export class PasswordResetService {
+  private readonly logger = new Logger(PasswordResetService.name)
   constructor(
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
@@ -31,7 +36,7 @@ export class PasswordResetService {
     private readonly passwordHasher: PasswordHasher,
     private readonly sessionStore: SessionStore,
     private readonly authAttempts: AuthAttemptsStore,
-    private readonly passwordResetStore: PasswordResetStore
+    private readonly passwordResetStore: PasswordResetStore,
   ) { }
 
   private readonly PASSWORD_RESET_TOKEN_MINUTES = 15
@@ -41,7 +46,10 @@ export class PasswordResetService {
   }
   async requestPasswordReset(resetDto: PasswordResetRequestDto) {
     const { lastMinute, lastHour } = await this.passwordResetStore.registerRequest(resetDto.employeeNumber)
+    // Silent returns below are deliberate (the caller can't tell whether the number exists),
+    // so these log lines are the only record of what happened.
     if (lastMinute > MAX_REQ_PER_MIN || lastHour > MAX_REQ_PER_HOUR) {
+      this.logger.warn('Password reset request throttled', { employeeNumber: resetDto.employeeNumber })
       return
     }
     // look up employee by number
@@ -49,6 +57,9 @@ export class PasswordResetService {
       async () => {
         const employeeRecord = await this.employeeService.findPasswordResettable(resetDto.employeeNumber)
         if (!employeeRecord) {
+          this.logger.log('Password reset requested for unknown or non-resettable employee number', {
+            employeeNumber: resetDto.employeeNumber,
+          })
           return
         }
         await this.outbox.add(this.txHost.tx, {
@@ -65,7 +76,10 @@ export class PasswordResetService {
   async issuePasswordResetToken(msg: { employeeId: string }) {
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
-    if (!employeeRecord || !employeeRecord.primaryEmail) return
+    if (!employeeRecord || !employeeRecord.primaryEmail) {
+      this.logger.log('Password reset email not sent: no active employee with an email', { employeeId: msg.employeeId })
+      return
+    }
 
     await this.passwordResetRepo.revokeActive(employeeRecord.id)
 
@@ -83,7 +97,7 @@ export class PasswordResetService {
     const token = await this.passwordResetRepo.findActive(this.tokenService.digest(passwordResetTokenDto.resetToken))
 
     if (!token) {
-      throw new BadRequestException('Reset token invalid or expired')
+      throw new ResetTokenInvalidError()
     }
 
     return { valid: true }
@@ -91,25 +105,28 @@ export class PasswordResetService {
 
   async confirm(passwordResetConfirmDto: PasswordResetConfirmDto) {
     if (passwordResetConfirmDto.rawPassword !== passwordResetConfirmDto.retypedPassword) {
-      throw new BadRequestException('Passwords do not match');
+      throw new PasswordsDoNotMatchError()
     }
 
     const tokenHash = this.tokenService.digest(passwordResetConfirmDto.resetToken)
     const resetTokenRecord = await this.passwordResetRepo.findActive(tokenHash)
 
     if (!resetTokenRecord) {
-      throw new BadRequestException('Reset token invalid or expired')
+      throw new ResetTokenInvalidError()
     }
 
     const attempts = await this.passwordResetStore.registerAttempt(tokenHash, Math.floor((resetTokenRecord.expiresAt.getTime() - Date.now()) / 1000))
-    
+
     if (attempts > MAX_RESET_ATTEMPTS) {
+      if (attempts === MAX_RESET_ATTEMPTS + 1) {
+        this.logger.warn('Reset token revoked: too many attempts', { employeeId: resetTokenRecord.employeeId })
+      }
       await this.passwordResetRepo.revokeActive(resetTokenRecord.employeeId)    // destroy what's being guessed
-      throw new BadRequestException('OTP invalid or expired')
+      throw new InvalidOtpError()
     }
 
     if (await this.authAttempts.otpFailures(resetTokenRecord.employeeId) >= MAX_OTP_FAILURES) {
-      throw new BadRequestException('OTP invalid or expired');
+      throw new InvalidOtpError()
     }
 
     const passwordHash = await this.passwordHasher.hash(passwordResetConfirmDto.rawPassword)
@@ -118,18 +135,21 @@ export class PasswordResetService {
       const valid = await this.mfaService.verifyAndClaim(resetTokenRecord.employeeId, passwordResetConfirmDto.totp)
 
       if (!valid) {
-        await this.authAttempts.registerOtpFailure(resetTokenRecord.employeeId)
-        throw new BadRequestException('OTP invalid or expired');
+        const otpFailures = await this.authAttempts.registerOtpFailure(resetTokenRecord.employeeId)
+        if (otpFailures === MAX_OTP_FAILURES) {
+          this.logger.warn('OTP locked: too many failed codes', { employeeId: resetTokenRecord.employeeId })
+        }
+        throw new InvalidOtpError()
       }
 
       // Consume password reset token
       const isMatched = await this.passwordResetRepo.consumeByHash(tokenHash)
-      if (!isMatched) throw new ConflictException('Token invalid or expired');
+      if (!isMatched) throw new ResetTokenInvalidError()
 
       // Save new password
       const isSaved = await this.employeeService.saveNewPassword(resetTokenRecord.employeeId, passwordHash)
       if (!isSaved) {
-        throw new ConflictException();
+        throw new ConcurrentUpdateError()
       }
 
       await this.outbox.add(this.txHost.tx, {

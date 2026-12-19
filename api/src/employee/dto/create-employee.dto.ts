@@ -30,5 +30,6 @@ export class CreateEmployeeDto {
 
   @IsString()
   @IsNotEmpty()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   nationalId: string
 }

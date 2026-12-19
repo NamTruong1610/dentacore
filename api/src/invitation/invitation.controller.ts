@@ -27,7 +27,7 @@ export class InvitationController {
 
   @Throttle({ default: { limit: 10, ttl: 60 * 1000 } })
   @Post('verify')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async verifyOtp(@Body() totpDto: TOTPVerificationDto) {
     return this.invitationService.verifyTotp(totpDto)
   }

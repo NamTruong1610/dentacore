@@ -15,7 +15,7 @@ export class AdminController {
 
   @RequirePermission('CREATE', 'EMPLOYEE')
   @Post('employees/invite')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   inviteNewEmployee(
     @CurrentUser() user: CurrentUserPayload,
     @Body() inviteEmployeeDto: InviteEmployeeDto
@@ -25,7 +25,7 @@ export class AdminController {
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Patch('employees/:id/email')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async changeEmail(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() changeEmailDto: ChangeEmailDto
@@ -35,7 +35,7 @@ export class AdminController {
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put('employees/:id/deactivate')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async deactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe ) id: string,
   ) {
@@ -44,7 +44,7 @@ export class AdminController {
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put('employees/:id/revoke')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async revokeInviteAndPasswordResetTokens(
     @Param('id', ParseUUIDPipe) id: string
   ) {
@@ -53,7 +53,7 @@ export class AdminController {
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Put('employees/:id/reactivate')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async reactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe) id: string,
   ) {

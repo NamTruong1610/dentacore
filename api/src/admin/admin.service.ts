@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { EmployeeService } from '../employee/employee.service.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -11,10 +11,12 @@ import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../auth/stores/session.store.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
 import { MAX_EMAIL_CHANGES } from './admin.constants.js';
-import { ThrottlerException } from '@nestjs/throttler';
+import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
+import { EmployeeNotFoundError } from '../employee/employee.errors.js';
 
 @Injectable()
 export class AdminService {
+  private readonly logger = new Logger(AdminService.name)
   constructor(
     private readonly employeeService: EmployeeService,
     private readonly passwordResetService: PasswordResetService,
@@ -23,10 +25,18 @@ export class AdminService {
     private readonly sessionStore: SessionStore,
     private readonly adminLimitsStore: AdminLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
+    const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
+
+    if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
+      if (emailChangeAttempts === MAX_EMAIL_CHANGES + 1) {
+        this.logger.warn('Email changes throttled for this employee', { employeeId })
+      }
+      throw new EmailChangeRateLimitedError()
+    }
     await this.txHost.withTransaction(
       async () => {
 
@@ -34,29 +44,24 @@ export class AdminService {
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)
 
         if (!employeeWithTokenCounts) {
-          throw new NotFoundException('Employee not found')
+          throw new EmployeeNotFoundError()
         }
 
         if (employeeWithTokenCounts.primaryEmail !== changeEmailDto.oldEmail) {
-          throw new BadRequestException('Invalid current email')
+          throw new CurrentEmailMismatchError()
         }
 
         if (employeeWithTokenCounts._count.inviteTokens > 0) {
-          throw new ConflictException('Active invite token')
+          throw new ActiveInviteTokenError()
         }
         if (employeeWithTokenCounts._count.passwordResetTokens > 0) {
-          throw new ConflictException('Active password reset token')
+          throw new ActivePasswordResetTokenError()
         }
 
         // Change email if employee has no active tokens
         const isChanged = await this.employeeService.changePrimaryEmail(employeeId, employeeWithTokenCounts.primaryEmail, changeEmailDto.newEmail)
         if (!isChanged) {
-          throw new ConflictException(`Failed to update employee's email`)
-        }
-        const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
-
-        if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
-          throw new ThrottlerException()
+          throw new EmailUpdateConflictError()
         }
 
         await this.outbox.add(this.txHost.tx, {
@@ -97,7 +102,7 @@ export class AdminService {
         const employeeRecord = await this.employeeService.findActiveWithTokens(employeeId)
 
         if (!employeeRecord) {
-          throw new NotFoundException('Employee not found')
+          throw new EmployeeNotFoundError()
         }
         await this.inviteService.revokeAllActiveInviteTokens(employeeRecord.id)
         await this.passwordResetService.revokeAllActiveTokens(employeeRecord.id)
@@ -110,11 +115,13 @@ export class AdminService {
       async () => {
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
-          throw new ConflictException('Failed to deactivate account')
+          throw new DeactivationFailedError()
         }
+        // Inside the transaction: if Redis fails, the deactivation rolls back and the admin can retry,
+        // instead of committing an inactive employee whose sessions still work.
+        await this.sessionStore.revokeAll(employeeId)
       }
     )
-    await this.sessionStore.revokeAll(employeeId)
   }
 
   async reactivateEmployeeAccount(employeeId: string) {
@@ -122,7 +129,7 @@ export class AdminService {
       async () => {
         const isReactivated = await this.employeeService.reactivateAccount(employeeId)
         if (!isReactivated) {
-          throw new ConflictException('Failed to reactivate account')
+          throw new ReactivationFailedError()
         }
       }
     )
