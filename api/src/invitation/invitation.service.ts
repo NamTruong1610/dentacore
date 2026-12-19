@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
@@ -16,7 +16,11 @@ import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { MAX_ACTIVATION_ATTEMPTS, MAX_INVITE_SENDS } from './invitation.constants.js';
-import { ThrottlerException } from '@nestjs/throttler';
+import { EmployeeAlreadyInvitedError, InviteRateLimitedError, InviteTokenInvalidError, MfaSetupExpiredError, NoUninvitedEmployeeError } from './invitation.errors.js';
+import { SessionInvalidError } from '../auth/auth.errors.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
+import { InvalidOtpError } from '../mfa/mfa.errors.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
 
 @Injectable()
 export class InvitationService {
@@ -52,21 +56,21 @@ export class InvitationService {
       if (inviteAttempts === MAX_INVITE_SENDS + 1) {
         this.logger.warn('Invite sending throttled for this email', { issuerId })
       }
-      throw new ThrottlerException()
+      throw new InviteRateLimitedError()
     }
 
     await this.txHost.withTransaction(
       async () => {
         const employeeRecord = await this.employeeService.findUninvitedByEmail(email)
         if (!employeeRecord) {
-          throw new NotFoundException('User not found')
+          throw new NoUninvitedEmployeeError()
         }
         const invited = await this.employeeService.markInvited(employeeRecord.id)
-        if (!invited) throw new ConflictException('Employee already invited or removed');
+        if (!invited) throw new EmployeeAlreadyInvitedError()
 
         const issuerRecord = await this.employeeService.findActiveWithNationalId(issuerId)
 
-        if (!issuerRecord) throw new UnauthorizedException()
+        if (!issuerRecord) throw new SessionInvalidError()
 
         await this.outbox.add(this.txHost.tx, {
           topic: 'employee.invited',
@@ -107,7 +111,7 @@ export class InvitationService {
     const inviteTokenRecord = await this.inviteTokenRepo.findActiveInviteToken(inviteTokenHash)
 
     if (!inviteTokenRecord) {
-      throw new BadRequestException('Invite token invalid or expired')
+      throw new InviteTokenInvalidError()
     }
 
     return { valid: true }
@@ -116,13 +120,13 @@ export class InvitationService {
 
   async setNewPassword(invitePasswordSetupDto: InvitePasswordSetupDto) {
     if (invitePasswordSetupDto.rawPassword !== invitePasswordSetupDto.retypedPassword) {
-      throw new BadRequestException('Passwords do not match');
+      throw new PasswordsDoNotMatchError()
     }
     const inviteTokenHash = this.tokenService.digest(invitePasswordSetupDto.inviteToken)
     const inviteTokenRecord = await this.inviteTokenRepo.findActiveInviteToken(inviteTokenHash)
 
     if (!inviteTokenRecord) {
-      throw new BadRequestException('Invite token invalid or expired')
+      throw new InviteTokenInvalidError()
     }
     const passwordHash = await this.passwordHasher.hash(invitePasswordSetupDto.rawPassword)
 
@@ -135,7 +139,7 @@ export class InvitationService {
 
     const isSaved = await this.pendingInvitationStore.save(inviteTokenHash, { passwordHash, encryptedSecret, employeeId: inviteTokenRecord.employeeId }, inviteTokenRecord.expiresAt)
 
-    if (!isSaved) throw new BadRequestException('Invite token invalid or expired');
+    if (!isSaved) throw new InviteTokenInvalidError()
 
     const otpUri = this.mfaService.buildOtpauthUri(inviteTokenRecord.sentToEmail, rawSecret)
 
@@ -148,13 +152,13 @@ export class InvitationService {
     const inviteTokenRecord = await this.inviteTokenRepo.findActiveInviteToken(inviteTokenHash)
 
     if (!inviteTokenRecord) {
-      throw new BadRequestException('Invite token invalid or expired')
+      throw new InviteTokenInvalidError()
     }
 
     const parsedPayload = await this.pendingInvitationStore.get(inviteTokenHash)
 
     if (!parsedPayload) {
-      throw new BadRequestException('MFA challenge expired');
+      throw new MfaSetupExpiredError()
     }
 
     const { passwordHash, encryptedSecret, employeeId } = parsedPayload
@@ -164,7 +168,7 @@ export class InvitationService {
         pendingEmployeeId: employeeId,
         tokenEmployeeId: inviteTokenRecord.employeeId,
       });
-      throw new BadRequestException('Invite token invalid or expired');
+      throw new InviteTokenInvalidError()
     }
 
     const attempts = await this.pendingInvitationStore.registerAttempt(inviteTokenHash, inviteTokenRecord.expiresAt.getTime() - Date.now())
@@ -173,20 +177,20 @@ export class InvitationService {
         this.logger.warn('Invite activation blocked: too many attempts', { employeeId })
       }
       await this.pendingInvitationStore.delete(inviteTokenHash)
-      throw new BadRequestException('MFA challenge expired')
+      throw new MfaSetupExpiredError()
     }
 
     const { valid, timeStep } = await this.mfaService.verifyEnrollmentOtp(employeeId, encryptedSecret, totpDto.totp)
 
     if (!valid) {
-      throw new BadRequestException('OTP invalid or expired');
+      throw new InvalidOtpError()
     }
 
     await this.txHost.withTransaction(async () => {
 
       // Consume invite token
       const isMatched = await this.inviteTokenRepo.consumeInviteTokenByHash(inviteTokenHash)
-      if (!isMatched) throw new ConflictException('Token invalid or expired');
+      if (!isMatched) throw new InviteTokenInvalidError()
 
       // Save mfa credentials
       await this.mfaService.saveCredentials(inviteTokenRecord.employeeId, encryptedSecret, timeStep)
@@ -194,7 +198,7 @@ export class InvitationService {
       // Save password hash and switch to active
       const isSaved = await this.employeeService.activateWithPasswordHash(employeeId, passwordHash)
       if (!isSaved) {
-        throw new ConflictException();
+        throw new ConcurrentUpdateError()
       }
     })
 

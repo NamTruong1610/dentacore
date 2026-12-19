@@ -33,36 +33,43 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const req = ctx.getRequest<Request>();
     const res = ctx.getResponse<Response>();
 
-    const body = this.toBody(exception);
+    // Each branch only decides the body; the response is sent once, at the end.
+    let body: ErrorResponseBody;
+
+    if (exception instanceof DomainError) {
+      body = { statusCode: STATUS_BY_KIND[exception.kind], code: exception.code, message: exception.message };
+    } 
+    
+    else if (exception instanceof HttpException) {
+      const statusCode = exception.getStatus();
+      const response = exception.getResponse();
+      const message = typeof response === 'string' ? response : (response as { message?: unknown }).message;
+
+      if (Array.isArray(message)) {
+        // ValidationPipe puts one message per failed constraint in an array.
+        body = { statusCode, code: 'VALIDATION_FAILED', message: 'Validation failed', details: message.map(String) };
+      } 
+      
+      else {
+        body = {
+          statusCode,
+          code: HttpStatus[statusCode] ?? 'HTTP_ERROR',
+          message: typeof message === 'string' ? message : exception.message,
+        };
+      }
+    } 
+    
+    else {
+      body = { statusCode: HttpStatus.INTERNAL_SERVER_ERROR, code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' };
+    }
 
     // 4xx are already recorded by LoggerMiddleware's request line; only failures need the error itself.
     if (body.statusCode >= 500) {
       this.logger.error(`Unhandled error on ${req.method} ${req.originalUrl}`, exception);
     }
+
+    // Assumes no response has started yet: every handler returns a value and Nest sends it.
+    // If an endpoint ever streams or writes to res directly, handle res.headersSent here first.
     res.status(body.statusCode).json(body);
-  }
-
-  private toBody(exception: unknown): ErrorResponseBody {
-    if (exception instanceof DomainError) {
-      return { statusCode: STATUS_BY_KIND[exception.kind], code: exception.code, message: exception.message };
-    }
-
-    if (exception instanceof HttpException) {
-      const statusCode = exception.getStatus();
-      const response = exception.getResponse();
-      const message = typeof response === 'string' ? response : (response as { message?: unknown }).message;
-
-      // ValidationPipe puts one message per failed constraint in an array.
-      if (Array.isArray(message)) {
-        return { statusCode, code: 'VALIDATION_FAILED', message: 'Validation failed', details: message.map(String) };
-      }
-      return {
-        statusCode,
-        code: HttpStatus[statusCode] ?? 'HTTP_ERROR',
-        message: typeof message === 'string' ? message : exception.message,
-      };
-    }
-
-    return { statusCode: HttpStatus.INTERNAL_SERVER_ERROR, code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' };
   }
 }

@@ -117,9 +117,11 @@ export class AdminService {
         if (!isDeactivated) {
           throw new DeactivationFailedError()
         }
+        // Inside the transaction: if Redis fails, the deactivation rolls back and the admin can retry,
+        // instead of committing an inactive employee whose sessions still work.
+        await this.sessionStore.revokeAll(employeeId)
       }
     )
-    await this.sessionStore.revokeAll(employeeId)
   }
 
   async reactivateEmployeeAccount(employeeId: string) {

@@ -26,6 +26,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerMiddleware } from './common/middleware/logger.middleware.js';
 import { APP_FILTER } from '@nestjs/core';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { DomainError } from './common/errors/domain.error.js';
 
 @Module({
   imports: [
@@ -36,7 +37,11 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
     CryptoModule,
     OutboxModule.forRoot({
       relay: { pollInterval: '1s' },
-      retry: { attempts: 10, backoff: { delay: '1s', maxDelay: '1m' } },
+      retry: { 
+        attempts: 10, 
+        backoff: { delay: '1s', maxDelay: '1m' },
+        retryIf: (error) => !(error instanceof DomainError), 
+      },
     }),
     ClsModule.forRoot({
       global: true,

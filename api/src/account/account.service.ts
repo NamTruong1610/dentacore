@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
@@ -12,6 +12,11 @@ import { SessionStore } from '../auth/stores/session.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
 import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../auth/auth.constants.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
+import { InvalidCurrentPasswordError, NewPasswordSameAsOldError } from './account.errors.js';
+import { InvalidOtpError } from '../mfa/mfa.errors.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { SessionInvalidError } from '../auth/auth.errors.js';
 
 @Injectable()
 export class AccountService {
@@ -37,34 +42,35 @@ export class AccountService {
 
   async changePassword(employeeId: string, sessionIdHash: string, changePasswordDto: ChangePasswordDto) {
     if (changePasswordDto.newPassword !== changePasswordDto.retypedPassword) {
-      throw new BadRequestException('Passwords do not match')
+      throw new PasswordsDoNotMatchError()
     }
 
     const employeeRecord = await this.employeeService.findActiveEmployeeWithPassword(employeeId)
 
     if (!employeeRecord) {
-      throw new BadRequestException('Invalid password');
+      await this.sessionStore.revokeAll(employeeId);
+      throw new SessionInvalidError();
     }
 
     if (await this.authAttempts.stepUpFailures(employeeRecord.id) >= MAX_STEP_UP_FAILURES) {
-      throw new BadRequestException('Invalid password');
+      throw new InvalidCurrentPasswordError()
     }
 
     const isCorrectPassword = await this.passwordHasher.compare(changePasswordDto.currentPassword, employeeRecord.passwordHash)
 
     if (!isCorrectPassword) {
       await this.registerStepUpFailure(employeeRecord.id)
-      throw new BadRequestException('Invalid password');
+      throw new InvalidCurrentPasswordError()
     }
 
     const isMatched = await this.passwordHasher.compare(changePasswordDto.newPassword, employeeRecord.passwordHash)
 
     if (isMatched) {
-      throw new BadRequestException('New password must not match old password')
+      throw new NewPasswordSameAsOldError()
     }
 
     if (await this.authAttempts.otpFailures(employeeRecord.id) >= MAX_OTP_FAILURES) {
-      throw new BadRequestException('Invalid OTP');
+      throw new InvalidOtpError()
     }
 
     const newPasswordHash = await this.passwordHasher.hash(changePasswordDto.newPassword)
@@ -79,13 +85,13 @@ export class AccountService {
             this.logger.warn('OTP locked: too many failed codes', { employeeId: employeeRecord.id })
           }
           await this.registerStepUpFailure(employeeRecord.id)
-          throw new BadRequestException('Invalid OTP')
+          throw new InvalidOtpError()
         }
 
         const isSaved = await this.employeeService.saveNewPassword(employeeId, newPasswordHash)
 
         if (!isSaved) {
-          throw new ConflictException()
+          throw new ConcurrentUpdateError()
         }
 
         await this.passwordResetService.revokeAllActiveTokens(employeeId)
