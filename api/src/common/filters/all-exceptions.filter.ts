@@ -39,11 +39,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (body.statusCode >= 500) {
       this.logger.error(`Unhandled error on ${req.method} ${req.originalUrl}`, exception);
     }
-
-    if (res.headersSent) {
-      if (!res.writableEnded) res.destroy();
-      return;
-    }
     res.status(body.statusCode).json(body);
   }
 
