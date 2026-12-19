@@ -12,15 +12,6 @@ export class PermissionService {
 
   private readonly logger = new Logger(PermissionService.name);
 
-  private async readCache(employeeId: string) {
-    try {
-      return await this.permissionStore.get(employeeId)
-    } catch (error) {
-      this.logger.warn('Permission cache read failed; using the database', error)
-      return null
-    }
-  }
-
   private async writeCache(employeeId: string, permKeys: string[]) {
     try {
       await this.permissionStore.create(employeeId, permKeys)
@@ -30,19 +21,25 @@ export class PermissionService {
   }
 
   async getPermissionsByEmployeeId(employeeId: string) {
+    let cacheAvailable = true
+    let permissionSet: Set<string> | null = null
+    try {
+      permissionSet = await this.permissionStore.get(employeeId)
+    } catch (error) {
+      cacheAvailable = false
+      this.logger.warn('Permission cache read failed; using the database', error)
+    }
 
-    const permissionSet = await this.readCache(employeeId)
     if (permissionSet) return permissionSet
 
     const permissionRecords = await this.permissionRepo.getPermissionsByEmployeeId(employeeId)
-
     const permKeys: string[] = []
 
     for (const perm of permissionRecords) {
       if (perm) permKeys.push(`${perm.action}:${perm.target}`)
     }
 
-    await this.writeCache(employeeId, permKeys)
+    if (cacheAvailable) await this.writeCache(employeeId, permKeys)
 
     return new Set<string>(permKeys)
   }
