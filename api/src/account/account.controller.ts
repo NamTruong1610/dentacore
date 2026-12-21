@@ -1,22 +1,37 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import type { Response } from 'express';
+import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import { AccountService } from './account.service.js';
 import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
 import { Authenticated } from '../rbac/decorators/permission.decorator.js';
+import { HttpAdapterHost } from '@nestjs/core';
+import { SESSION_COOKIE } from '../auth/auth.constants.js';
 
 @Authenticated()
 @Controller('me')
 export class AccountController {
   constructor(
-    private readonly accountService: AccountService
+    private readonly accountService: AccountService,
+    private readonly adapterHost: HttpAdapterHost
   ) {}
 
-  @Post('password')
+  @Post('password/change')
   @HttpCode(HttpStatus.NO_CONTENT)
   async changePassword(
     @CurrentUser() user: CurrentUserPayload,
     @Body() changePasswordDto: ChangePasswordDto,
   ){
     return this.accountService.changePassword(user.id, user.sessionIdHash, changePasswordDto)
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  async logout(
+    @CurrentUser() user: CurrentUserPayload,
+    @Res({ passthrough: true }) res: Response
+  ) {
+
+    this.adapterHost.httpAdapter.clearCookie(res, SESSION_COOKIE);
+    return this.accountService.logout(user.id, user.sessionIdHash)
   }
 }

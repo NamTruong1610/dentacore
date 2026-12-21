@@ -123,4 +123,8 @@ export class AccountService {
     await this.mailService.sendPasswordChanged(employeeRecord.primaryEmail)
   }
 
+  async logout(employeeId: string, sessionIdHash: string) {
+    return await this.sessionStore.revoke(employeeId, sessionIdHash)
+  }
+
 }
