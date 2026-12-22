@@ -3,8 +3,9 @@ import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { AdminService } from './admin.service.js';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
 import { InvitationService } from '../invitation/invitation.service.js';
-import { CurrentUser, type CurrentUserPayload } from '../auth/decorators/current-user.decorator.js';
+import { CurrentUser } from '../authentication/decorators/current-user.decorator.js';
 import { InviteEmployeeDto } from '../invitation/dto/invite-employee.dto.js';
+import type { CurrentUserPayload } from '../common/types/request-user.js';
 
 @Controller('admin')
 export class AdminController {

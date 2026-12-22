@@ -1,9 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-
-export interface CurrentUserPayload {
-  id: string,
-  sessionIdHash: string
-}
+import { CurrentUserPayload } from '../../common/types/request-user.js';
 
 export const CurrentUser = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): CurrentUserPayload => {

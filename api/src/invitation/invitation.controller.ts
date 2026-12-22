@@ -4,7 +4,7 @@ import { InviteTokenValidityDto } from './dto/invite-token-validity.dto.js';
 import { InvitePasswordSetupDto } from './dto/invite-password-setup.dto.js';
 import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 import { Throttle } from '@nestjs/throttler';
-import { Public } from '../auth/decorators/public.decorator.js';
+import { Public } from '../common/decorators/public.decorator.js';
 
 @Public()
 @Controller('invite')

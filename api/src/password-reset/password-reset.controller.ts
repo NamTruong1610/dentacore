@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { Public } from '../auth/decorators/public.decorator.js';
+import { Public } from '../common/decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
 import { PasswordResetTokenDto } from './dto/password-reset-token.dto.js';

@@ -5,7 +5,7 @@ import { AuthService } from './auth.service.js';
 import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { HttpAdapterHost } from '@nestjs/core';
 import { SESSION_COOKIE } from './auth.constants.js';
-import { Public } from './decorators/public.decorator.js';
+import { Public } from '../common/decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')

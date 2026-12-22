@@ -17,7 +17,7 @@ import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { MAX_ACTIVATION_ATTEMPTS, MAX_INVITE_SENDS } from './invitation.constants.js';
 import { EmployeeAlreadyInvitedError, InviteRateLimitedError, InviteTokenInvalidError, MfaSetupExpiredError, NoUninvitedEmployeeError } from './invitation.errors.js';
-import { SessionInvalidError } from '../auth/auth.errors.js';
+import { SessionInvalidError } from '../authentication/auth.errors.js';
 import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
 import { InvalidOtpError } from '../mfa/mfa.errors.js';
 import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';

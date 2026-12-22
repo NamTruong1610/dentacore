@@ -3,7 +3,7 @@ import { TokenService } from '../../common/crypto/token.service.js';
 import { SessionStore } from '../stores/session.store.js';
 import { SESSION_COOKIE } from '../auth.constants.js';
 import { Reflector } from '@nestjs/core';
-import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator.js';
 
 @Injectable()
 export class SessionGuard implements CanActivate {

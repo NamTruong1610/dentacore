@@ -8,15 +8,15 @@ import { PasswordResetService } from '../password-reset/password-reset.service.j
 import { Outbox } from '@nestjs/outbox';
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
-import { SessionStore } from '../auth/stores/session.store.js';
+import { SessionStore } from '../authentication/stores/session.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
-import { AuthAttemptsStore } from '../auth/stores/auth-attempts.store.js';
-import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../auth/auth.constants.js';
+import { AuthAttemptsStore } from '../authentication/stores/auth-attempts.store.js';
+import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../authentication/auth.constants.js';
 import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
 import { InvalidCurrentPasswordError, NewPasswordSameAsOldError } from './account.errors.js';
 import { InvalidOtpError } from '../mfa/mfa.errors.js';
 import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
-import { SessionInvalidError } from '../auth/auth.errors.js';
+import { SessionInvalidError } from '../authentication/auth.errors.js';
 
 @Injectable()
 export class AccountService {

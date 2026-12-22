@@ -8,7 +8,7 @@ import { InvitationService } from '../invitation/invitation.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { MailService } from '../mail/mail.service.js';
-import { SessionStore } from '../auth/stores/session.store.js';
+import { SessionStore } from '../authentication/stores/session.store.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
 import { MAX_EMAIL_CHANGES } from './admin.constants.js';
 import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';

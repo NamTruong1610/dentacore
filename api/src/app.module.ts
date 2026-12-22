@@ -15,7 +15,7 @@ import { ClsModule } from 'nestjs-cls';
 import { ClsPluginTransactional } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { ApiKeyMiddleware } from './common/middleware/api-key.middleware.js';
-import { AuthModule } from './auth/auth.module.js';
+import { AuthModule } from './authentication/auth.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { RbacModule } from './rbac/rbac.module.js';
