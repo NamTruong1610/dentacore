@@ -38,6 +38,7 @@ export class RoleRepository {
       })
     } catch (error) {
       if (isRecordNotFound(error)) return null
+      throw error
     }
 
   }

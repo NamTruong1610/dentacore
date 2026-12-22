@@ -1,9 +1,8 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common"
-import { Public } from "../common/decorators/public.decorator.js"
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common"
 import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
-import { Authenticated, RequirePermission } from "./decorators/permission.decorator.js"
+import { RequirePermission } from "./decorators/permission.decorator.js"
 
 @Controller('admin')
 export class RoleController {
@@ -28,7 +27,7 @@ export class RoleController {
 
   @RequirePermission('DELETE', 'ROLE')
   @Delete('roles/:id')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async deleteRole(
     @Param('id', ParseUUIDPipe ) id: string,
   ) {

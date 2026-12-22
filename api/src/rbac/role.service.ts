@@ -20,6 +20,7 @@ export class RoleService {
   async updateRole(roleId: string, updateRoleDto: UpdateRoleDto) {
     const updated = await this.roleRepo.updateRole(roleId, updateRoleDto.name, updateRoleDto.description)
     if (!updated) throw new RoleNotFoundError()
+    return updated
   }
 
   async deleteRole(roleId: string) {
@@ -27,6 +28,6 @@ export class RoleService {
     if (!isRoleDeleted) {
       throw new RoleNotFoundError()
     }
-    return isRoleDeleted
+    return
   }
 }
