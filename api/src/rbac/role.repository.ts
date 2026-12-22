@@ -13,33 +13,30 @@ export class RoleRepository {
 
   async createRole(name: string, description: string | undefined) {
     return await this.txHost.tx.role.create({
-      name,
-      description,
+      data: {
+        name,
+        description,
+      }
     })
   }
 
   async updateRole(id: string, name: string, description: string | undefined) {
-    try {
-      return await this.txHost.tx.role.update({
-        where: {
-          id,
-          deletedAt: null
-        },
-        data: {
-          name,
-          description,
-        },
-        select: {
-          id: true,
-          name: true,
-          description: true,
-          updatedAt: true
-        }
-      })
-    } catch (error) {
-      if (isRecordNotFound(error)) throw new RoleNotFoundError();
-      throw error;
-    }
+    return await this.txHost.tx.role.update({
+      where: {
+        id,
+        deletedAt: null
+      },
+      data: {
+        name,
+        description,
+      },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        updatedAt: true
+      }
+    })
   }
 
   async deleteRole(id: string) {

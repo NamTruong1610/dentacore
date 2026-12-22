@@ -3,12 +3,13 @@ import { Public } from "../common/decorators/public.decorator.js"
 import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
+import { Authenticated, RequirePermission } from "./decorators/permission.decorator.js"
 
-@Public()
 @Controller('admin')
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
   
+  @RequirePermission('CREATE', 'ROLE')
   @Post('roles')
   @HttpCode(HttpStatus.CREATED)
   async createRole(@Body() createRoleDto: CreateRoleDto) {
@@ -22,5 +23,13 @@ export class RoleController {
     @Body() updateRoleDto: UpdateRoleDto
   ) {
     return this.roleService.updateRole(id, updateRoleDto)
+  }
+
+  @Patch('roles/:id')
+  @HttpCode(HttpStatus.OK)
+  async deleteRole(
+    @Param('id', ParseUUIDPipe ) id: string,
+  ) {
+    return this.roleService.deleteRole(id)
   }
 }

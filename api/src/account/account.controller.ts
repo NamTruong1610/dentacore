@@ -26,13 +26,18 @@ export class AccountController {
   }
 
   @Post('logout')
-  @HttpCode(HttpStatus.OK)
+  @HttpCode(HttpStatus.NO_CONTENT)
   async logout(
     @CurrentUser() user: CurrentUserPayload,
     @Res({ passthrough: true }) res: Response
   ) {
-
-    this.adapterHost.httpAdapter.clearCookie(res, SESSION_COOKIE);
-    return this.accountService.logout(user.id, user.sessionIdHash)
+    this.accountService.logout(user.id, user.sessionIdHash)
+    this.adapterHost.httpAdapter.clearCookie(res, SESSION_COOKIE, { 
+      httpOnly: true, 
+      secure: true, 
+      sameSite: 'strict', 
+      path: '/' 
+    });
+    return 
   }
 }

@@ -3,6 +3,7 @@ import { RoleRepository } from './role.repository.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { RoleNotFoundError } from './rbac.errors.js';
 
 @Injectable()
 export class RoleService {
@@ -17,14 +18,15 @@ export class RoleService {
   }
 
   async updateRole(roleId: string, updateRoleDto: UpdateRoleDto) {
-    return await this.roleRepo.updateRole(roleId, updateRoleDto.name, updateRoleDto.description)
+    const updated = await this.roleRepo.updateRole(roleId, updateRoleDto.name, updateRoleDto.description)
+    if (!updated) throw new RoleNotFoundError()
   }
 
   async deleteRole(roleId: string) {
     const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
     if (!isRoleDeleted) {
-      throw new ConcurrentUpdateError()
+      throw new RoleNotFoundError()
     }
-    return 
+    return isRoleDeleted
   }
 }
