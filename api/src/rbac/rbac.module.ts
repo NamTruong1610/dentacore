@@ -13,10 +13,12 @@ import { RoleRepository } from './role.repository.js';
     PermissionService, 
     PermissionCacheStore, 
     PermissionsGuard,
-    RoleController,
     RoleService,
     RoleRepository
   ],
   exports: [PermissionService, PermissionsGuard],
+  controllers: [
+    RoleController,
+  ]
 })
 export class RbacModule {}

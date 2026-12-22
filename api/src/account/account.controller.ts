@@ -31,7 +31,7 @@ export class AccountController {
     @CurrentUser() user: CurrentUserPayload,
     @Res({ passthrough: true }) res: Response
   ) {
-    this.accountService.logout(user.id, user.sessionIdHash)
+    await this.accountService.logout(user.id, user.sessionIdHash)
     this.adapterHost.httpAdapter.clearCookie(res, SESSION_COOKIE, { 
       httpOnly: true, 
       secure: true, 
