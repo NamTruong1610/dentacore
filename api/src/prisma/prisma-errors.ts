@@ -13,3 +13,7 @@ export function isUniqueViolation(error: unknown, index: string): boolean {
   const driverError = error.meta?.driverAdapterError as { cause?: { constraint?: { index?: string } } } | undefined;
   return driverError?.cause?.constraint?.index === index;
 }
+
+export function isRecordNotFound(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
+}

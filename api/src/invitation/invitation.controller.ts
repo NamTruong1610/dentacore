@@ -32,6 +32,4 @@ export class InvitationController {
     return this.invitationService.verifyTotp(totpDto)
   }
 
-
-
 }
