@@ -1,5 +1,5 @@
 import { Transform } from "class-transformer"
-import { IsNotEmpty, IsOptional, IsString } from "class-validator"
+import { ArrayUnique, IsArray, IsNotEmpty, IsOptional, IsString, IsUUID } from "class-validator"
 
 export class CreateRoleDto {
   @IsString()
@@ -11,4 +11,9 @@ export class CreateRoleDto {
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? null : value?.trim()))
   description?: string
+
+  @IsArray()
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  permissionIds: string[]
 }

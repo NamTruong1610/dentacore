@@ -17,3 +17,9 @@ export function isUniqueViolation(error: unknown, index: string): boolean {
 export function isRecordNotFound(error: unknown): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025';
 }
+
+export function isForeignKeyViolation(error: unknown, constraint: string): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2003') return false;
+  const driverError = error.meta?.driverAdapterError as { cause?: { constraint?: { index?: string } } } | undefined;
+  return driverError?.cause?.constraint?.index === constraint;
+}

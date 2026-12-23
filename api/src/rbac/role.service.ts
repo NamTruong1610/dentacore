@@ -3,18 +3,31 @@ import { RoleRepository } from './role.repository.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
-import { RoleNotFoundError } from './rbac.errors.js';
+import { ActiveRoleError, RoleNotFoundError, UnknownPermissionError } from './rbac.errors.js';
+import { PermissionCacheStore } from './stores/permission-cache.store.js';
+import { PermissionService } from './permission.service.js';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { TransactionHost } from '@nestjs-cls/transactional';
 
 @Injectable()
 export class RoleService {
   constructor(
     private readonly roleRepo: RoleRepository,
-  ) {}
+    private readonly permissionStore: PermissionCacheStore,
+    private readonly permissionService: PermissionService,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+  ) { }
 
   private readonly logger = new Logger(RoleService.name);
 
   async createRole(createRoleDto: CreateRoleDto) {
-    return await this.roleRepo.createRole(createRoleDto.name, createRoleDto.description)
+    await this.txHost.withTransaction(
+      async () => {
+        // Create a role with permissions selected (or not)
+        const roleRecord = await this.roleRepo.createRole(createRoleDto.name, createRoleDto.description, createRoleDto.permissionIds)
+        if (!roleRecord) throw new UnknownPermissionError()
+      }
+    )
   }
 
   async updateRole(roleId: string, updateRoleDto: UpdateRoleDto) {
@@ -23,11 +36,19 @@ export class RoleService {
     return updated
   }
 
+  async attachRolePermissions(roleId: string, permIds: string[]) {
+    const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
+    return updated
+  }
+
   async deleteRole(roleId: string) {
+    const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
+    if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
     const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
     if (!isRoleDeleted) {
       throw new RoleNotFoundError()
     }
     return
   }
+
 }
