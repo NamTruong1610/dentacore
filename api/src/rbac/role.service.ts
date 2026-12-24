@@ -32,7 +32,8 @@ export class RoleService {
 
   async updateRole(roleId: string, updateRoleDto: UpdateRoleDto) {
     const roleRecord = await this.roleRepo.findActiveRoleById(roleId)
-    if (roleRecord) throw new SystemRoleProtectedError()
+    if (!roleRecord) throw new RoleNotFoundError()
+    if (roleRecord.isSystem) throw new SystemRoleProtectedError()
     const updated = await this.roleRepo.updateRole(roleId, updateRoleDto.name, updateRoleDto.description)
     if (!updated) throw new RoleNotFoundError()
     return updated
@@ -40,7 +41,8 @@ export class RoleService {
 
   async setRolePermissions(roleId: string, permIds: string[]) {
     const roleRecord = await this.roleRepo.findActiveRoleById(roleId)
-    if (roleRecord) throw new SystemRoleProtectedError()
+    if (!roleRecord) throw new RoleNotFoundError()
+    if (roleRecord.isSystem) throw new SystemRoleProtectedError()
     const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
     if (!updated) throw new RoleNotFoundError()
     const employeeRoles = await this.roleRepo.findEmployeeRolesByRoleId(roleId)
@@ -50,10 +52,9 @@ export class RoleService {
   }
 
   async deleteRole(roleId: string) {
-    const systemRoleRecord = await this.roleRepo.findActiveRoleById(roleId)
-    if (systemRoleRecord) throw new SystemRoleProtectedError()
     const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
     if (!roleRecord) throw new RoleNotFoundError()
+    if (roleRecord.isSystem) throw new SystemRoleProtectedError()
     if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
     const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
     if (!isRoleDeleted) {

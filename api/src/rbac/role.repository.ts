@@ -99,7 +99,8 @@ export class RoleRepository {
               }
             }
           }
-        }
+        },
+        isSystem: true
       }
     })
   }
