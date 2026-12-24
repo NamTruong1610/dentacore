@@ -136,4 +136,20 @@ export class RoleRepository {
     })
     return count === 1
   }
+
+  // async deleteRoles(roleIds: string[]) {
+  //   const { count } = await this.txHost.tx.role.updateMany({
+  //     data: {
+  //       deletedAt: new Date()
+  //     },
+  //     where: {
+  //       id: {
+  //         in: roleIds
+  //       },
+  //       deletedAt: null,
+  //       isSystem: false
+  //     }
+  //   })
+  //   return count === roleIds.length
+  // }
 }

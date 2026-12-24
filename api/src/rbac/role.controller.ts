@@ -4,6 +4,7 @@ import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { UpdateRolePermissionsDto } from "./dto/update-role-permissions.dto.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
 import { RoleService } from "./role.service.js"
+import { DeleteRolesDto } from "./dto/delete-roles.dto.js"
 
 @Controller('admin')
 export class RoleController {
@@ -43,5 +44,14 @@ export class RoleController {
     @Param('id', ParseUUIDPipe ) id: string,
   ) {
     return this.roleService.deleteRole(id)
+  }
+
+  @RequirePermission('DELETE', 'ROLE')
+  @Delete('roles')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteRoles(
+    @Body() deleteRolesDto: DeleteRolesDto
+  ) {
+    return this.roleService.deleteRoles(deleteRolesDto.roleIds)
   }
 }

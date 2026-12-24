@@ -63,4 +63,21 @@ export class RoleService {
     return
   }
 
+  async deleteRoles(roleIds: string[]) {
+    await this.txHost.withTransaction(
+      async () => {
+        for (const roleId of roleIds) {
+          const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
+          if (!roleRecord) throw new RoleNotFoundError()
+          if (roleRecord.isSystem) throw new SystemRoleProtectedError()
+          if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
+          const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
+          if (!isRoleDeleted) {
+            throw new RoleNotFoundError()
+          }
+        }
+      }
+    )
+    return
+  }
 }
