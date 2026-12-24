@@ -1,18 +1,19 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { EmployeeService } from '../employee/employee.service.js';
-import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { PasswordResetService } from '../password-reset/password-reset.service.js';
-import { InvitationService } from '../invitation/invitation.service.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { Injectable, Logger } from '@nestjs/common';
 import { Outbox } from '@nestjs/outbox';
-import { MailService } from '../mail/mail.service.js';
 import { SessionStore } from '../authentication/stores/session.store.js';
-import { AdminLimitsStore } from './stores/admin-limits.store.js';
+import { EmployeeNotFoundError } from '../employee/employee.errors.js';
+import { EmployeeService } from '../employee/employee.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { InvitationService } from '../invitation/invitation.service.js';
+import { MailService } from '../mail/mail.service.js';
+import { PasswordResetService } from '../password-reset/password-reset.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { MAX_EMAIL_CHANGES } from './admin.constants.js';
 import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
-import { EmployeeNotFoundError } from '../employee/employee.errors.js';
+import { ChangeEmailDto } from './dto/change-email.dto.js';
+import { AdminLimitsStore } from './stores/admin-limits.store.js';
 
 @Injectable()
 export class AdminService {
@@ -25,7 +26,7 @@ export class AdminService {
     private readonly sessionStore: SessionStore,
     private readonly adminLimitsStore: AdminLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>,
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {

@@ -1,13 +1,13 @@
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Injectable, Logger } from '@nestjs/common';
-import { RoleRepository } from './role.repository.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
-import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
-import { ActiveRoleError, RoleNotFoundError, UnknownPermissionError } from './rbac.errors.js';
-import { PermissionCacheStore } from './stores/permission-cache.store.js';
 import { PermissionService } from './permission.service.js';
-import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { TransactionHost } from '@nestjs-cls/transactional';
+import { ActiveRoleError, RoleNotFoundError, UnknownPermissionError } from './rbac.errors.js';
+import { RoleRepository } from './role.repository.js';
+import { PermissionCacheStore } from './stores/permission-cache.store.js';
 
 @Injectable()
 export class RoleService {
@@ -15,7 +15,7 @@ export class RoleService {
     private readonly roleRepo: RoleRepository,
     private readonly permissionStore: PermissionCacheStore,
     private readonly permissionService: PermissionService,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>
   ) { }
 
   private readonly logger = new Logger(RoleService.name);
@@ -39,7 +39,7 @@ export class RoleService {
   async setRolePermissions(roleId: string, permIds: string[]) {
     const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
     if (!updated) throw new RoleNotFoundError()
-    const employeeRoles = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
+    const employeeRoles = await this.roleRepo.findEmployeeRolesByRoleId(roleId)
     const employeeIds = employeeRoles.map((employeeRole: { employeeId: string }) => (employeeRole.employeeId))
     await this.permissionStore.deletePermissions(employeeIds)
     return updated

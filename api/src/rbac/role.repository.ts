@@ -2,12 +2,13 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Injectable } from '@nestjs/common';
 import { isForeignKeyViolation, isRecordNotFound } from '../prisma/prisma-errors.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { UnknownPermissionError } from './rbac.errors.js';
 
 @Injectable()
 export class RoleRepository {
   constructor(
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>
   ) { }
 
   async createRole(name: string, description: string | undefined, permissionIds: string[]) {
@@ -103,7 +104,7 @@ export class RoleRepository {
     })
   }
 
-  async findEmployeeIdsByRoleId(roleId: string) {
+  async findEmployeeRolesByRoleId(roleId: string) {
     return await this.txHost.tx.employeeRole.findMany({
       where: {
         roleId

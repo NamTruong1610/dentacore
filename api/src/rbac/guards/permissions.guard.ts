@@ -1,7 +1,7 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PermissionService } from '../permission.service.js';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator.js';
+import { PermissionService } from '../permission.service.js';
 
 
 @Injectable()

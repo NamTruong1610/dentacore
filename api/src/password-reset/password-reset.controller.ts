@@ -1,10 +1,10 @@
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
-import { Public } from '../common/decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
+import { Public } from '../common/decorators/public.decorator.js';
+import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
 import { PasswordResetTokenDto } from './dto/password-reset-token.dto.js';
 import { PasswordResetService } from './password-reset.service.js';
-import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
 
 @Public()
 @Controller('auth/password-reset')

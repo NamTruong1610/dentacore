@@ -7,7 +7,6 @@ export class PermissionService {
   constructor(
     private readonly permissionRepo: PermissionRepository,
     private readonly permissionStore: PermissionCacheStore,
-
   ) {}
 
   private readonly logger = new Logger(PermissionService.name);

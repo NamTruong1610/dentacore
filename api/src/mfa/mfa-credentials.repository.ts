@@ -2,11 +2,12 @@ import { TransactionHost } from "@nestjs-cls/transactional";
 import { TransactionalAdapterPrisma } from "@nestjs-cls/transactional-adapter-prisma";
 import { Injectable } from "@nestjs/common";
 import { isUniqueViolation } from "../prisma/prisma-errors.js";
+import { PrismaService } from "../prisma/prisma.service.js";
 import { MfaAlreadyEnrolledError } from "./mfa.errors.js";
 
 @Injectable()
 export class MfaCredentialsRepository {
-  constructor(private readonly txHost: TransactionHost<TransactionalAdapterPrisma>) { }
+  constructor(private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>) { }
 
   async create(employeeId: string, encryptedSecret: string, timeStep: number) {
     try {

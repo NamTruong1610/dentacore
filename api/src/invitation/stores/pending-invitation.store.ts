@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
-import { InvitationRedisKeys, InvitationRedisTtl } from './invitation-redis.keys.js';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
+import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { RedisUtils } from '../../redis/redis.utils.js';
+import { InvitationRedisKeys, InvitationRedisTtl } from './invitation-redis.keys.js';
 
 
 interface PendingActivation {

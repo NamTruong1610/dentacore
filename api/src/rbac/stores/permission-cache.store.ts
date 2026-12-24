@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { REDIS_CACHE } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
-import { RedisKeys, RedisTtl } from './permission-redis.keys.js';
+import { REDIS_CACHE } from '../../redis/redis.constants.js';
 import { RedisUtils } from '../../redis/redis.utils.js';
+import { RedisKeys, RedisTtl } from './permission-redis.keys.js';
 
 
 @Injectable()

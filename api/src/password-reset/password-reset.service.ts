@@ -1,33 +1,34 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
-import { Outbox } from '@nestjs/outbox';
-import { Prisma } from '../generated/prisma/client.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { TokenService } from '../common/crypto/token.service.js';
-import { EmployeeService } from '../employee/employee.service.js';
-import { PasswordResetRepository } from './password-reset.repository.js';
-import { MailService } from '../mail/mail.service.js';
-import { PasswordResetTokenDto } from './dto/password-reset-token.dto.js';
-import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
-import { MfaService } from '../mfa/mfa.service.js';
-import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
-import { SessionStore } from '../authentication/stores/session.store.js';
-import { AuthAttemptsStore } from '../authentication/stores/auth-attempts.store.js';
+import { Injectable, Logger } from '@nestjs/common';
+import { Outbox } from '@nestjs/outbox';
 import { MAX_OTP_FAILURES } from '../authentication/auth.constants.js';
-import { PasswordResetStore } from './stores/password-reset.store.js';
+import { AuthAttemptsStore } from '../authentication/stores/auth-attempts.store.js';
+import { SessionStore } from '../authentication/stores/session.store.js';
+import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
+import { TokenService } from '../common/crypto/token.service.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
+import { EmployeeService } from '../employee/employee.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { MailService } from '../mail/mail.service.js';
+import { InvalidOtpError } from '../mfa/mfa.errors.js';
+import { MfaService } from '../mfa/mfa.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto.js';
+import { PasswordResetRequestDto } from './dto/password-reset-request.dto.js';
+import { PasswordResetTokenDto } from './dto/password-reset-token.dto.js';
 import { MAX_REQ_PER_HOUR, MAX_REQ_PER_MIN, MAX_RESET_ATTEMPTS } from './password-reset.constants.js';
 import { ResetTokenInvalidError } from './password-reset.errors.js';
-import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
-import { InvalidOtpError } from '../mfa/mfa.errors.js';
-import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { PasswordResetRepository } from './password-reset.repository.js';
+import { PasswordResetStore } from './stores/password-reset.store.js';
 
 @Injectable()
 export class PasswordResetService {
   private readonly logger = new Logger(PasswordResetService.name)
   constructor(
     private readonly outbox: Outbox<Prisma.TransactionClient>,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>,
     private readonly employeeService: EmployeeService,
     private readonly mfaService: MfaService,
     private readonly tokenService: TokenService,

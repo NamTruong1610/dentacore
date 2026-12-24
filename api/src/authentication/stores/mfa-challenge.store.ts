@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { RedisKeys, RedisTtl } from './auth-redis.keys.js';
-import { TokenService } from '../../common/crypto/token.service.js';
-import { REDIS_AUTH } from '../../redis/redis.constants.js';
 import { Redis } from 'ioredis';
-import { RedisUtils } from '../../redis/redis.utils.js';
+import { TokenService } from '../../common/crypto/token.service.js';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
+import { REDIS_AUTH } from '../../redis/redis.constants.js';
+import { RedisUtils } from '../../redis/redis.utils.js';
+import { RedisKeys, RedisTtl } from './auth-redis.keys.js';
 
 @Injectable()
 export class MfaChallengeStore {

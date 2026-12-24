@@ -1,9 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
-import { TokenService } from '../../common/crypto/token.service.js';
-import { SessionStore } from '../stores/session.store.js';
-import { SESSION_COOKIE } from '../auth.constants.js';
 import { Reflector } from '@nestjs/core';
+import { TokenService } from '../../common/crypto/token.service.js';
 import { IS_PUBLIC_KEY } from '../../common/decorators/public.decorator.js';
+import { SESSION_COOKIE } from '../auth.constants.js';
+import { SessionStore } from '../stores/session.store.js';
 
 @Injectable()
 export class SessionGuard implements CanActivate {

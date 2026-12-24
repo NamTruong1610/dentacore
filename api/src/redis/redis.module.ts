@@ -1,9 +1,9 @@
 import { Global, Inject, Logger, Module, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis, RedisOptions } from 'ioredis';
+import { AttemptCounter } from './attempt-counter.js';
 import { REDIS_AUTH, REDIS_CACHE } from './redis.constants.js';
 import { RedisUtils } from './redis.utils.js';
-import { AttemptCounter } from './attempt-counter.js';
 
 function createRedisClient(url: string, name: string, overrides: RedisOptions = {}): Redis {
   const logger = new Logger(name);

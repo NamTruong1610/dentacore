@@ -1,8 +1,9 @@
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Injectable } from '@nestjs/common';
 import { OnOutboxMessage, type OutboxHandlerContext } from '@nestjs/outbox';
 import { Prisma } from '../../generated/prisma/client.js';
-import { TransactionHost } from '@nestjs-cls/transactional';
-import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { PasswordResetService } from '../password-reset.service.js';
 
 
@@ -11,7 +12,7 @@ export class PasswordResetEmailHandler {
 
   constructor(
     private readonly passwordResetService: PasswordResetService,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>
   ) { }
 
   // middleware: { mount: true } sets up the context for HTTP requests only. Outbox handlers don’t arrive through HTTP. If you get a “no active CLS context” error in the handler, add @UseCls() to handle()

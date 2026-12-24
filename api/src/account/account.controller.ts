@@ -1,12 +1,12 @@
-import type { Response } from 'express';
 import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
-import { AccountService } from './account.service.js';
-import { CurrentUser } from '../authentication/decorators/current-user.decorator.js';
-import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { Authenticated } from '../rbac/decorators/permission.decorator.js';
 import { HttpAdapterHost } from '@nestjs/core';
+import type { Response } from 'express';
 import { SESSION_COOKIE } from '../authentication/auth.constants.js';
+import { CurrentUser } from '../authentication/decorators/current-user.decorator.js';
 import type { CurrentUserPayload } from '../common/types/request-user.js';
+import { Authenticated } from '../rbac/decorators/permission.decorator.js';
+import { AccountService } from './account.service.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 
 @Authenticated()
 @Controller('me')

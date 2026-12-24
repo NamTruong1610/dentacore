@@ -1,11 +1,11 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { ChangeEmailDto } from './dto/change-email.dto.js';
-import { AdminService } from './admin.service.js';
-import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
-import { InvitationService } from '../invitation/invitation.service.js';
 import { CurrentUser } from '../authentication/decorators/current-user.decorator.js';
-import { InviteEmployeeDto } from '../invitation/dto/invite-employee.dto.js';
 import type { CurrentUserPayload } from '../common/types/request-user.js';
+import { InviteEmployeeDto } from '../invitation/dto/invite-employee.dto.js';
+import { InvitationService } from '../invitation/invitation.service.js';
+import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
+import { AdminService } from './admin.service.js';
+import { ChangeEmailDto } from './dto/change-email.dto.js';
 
 @Controller('admin')
 export class AdminController {

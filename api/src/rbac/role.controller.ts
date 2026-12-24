@@ -1,9 +1,9 @@
 import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common"
-import { CreateRoleDto } from "./dto/create-role.dto.js"
-import { RoleService } from "./role.service.js"
-import { UpdateRoleDto } from "./dto/update-role.dto.js"
 import { RequirePermission } from "./decorators/permission.decorator.js"
+import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { UpdateRolePermissionsDto } from "./dto/update-role-permissions.dto.js"
+import { UpdateRoleDto } from "./dto/update-role.dto.js"
+import { RoleService } from "./role.service.js"
 
 @Controller('admin')
 export class RoleController {

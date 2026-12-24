@@ -1,12 +1,12 @@
-import type { Response } from 'express';
 import { Body, Controller, Headers, HttpCode, HttpStatus, Ip, Post, Res } from '@nestjs/common';
-import { LoginPasswordDto } from './dto/login-password.dto.js';
-import { AuthService } from './auth.service.js';
-import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 import { HttpAdapterHost } from '@nestjs/core';
-import { SESSION_COOKIE } from './auth.constants.js';
-import { Public } from '../common/decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
+import { Public } from '../common/decorators/public.decorator.js';
+import { SESSION_COOKIE } from './auth.constants.js';
+import { AuthService } from './auth.service.js';
+import { LoginPasswordDto } from './dto/login-password.dto.js';
+import { VerifyOtpDto } from './dto/verify-otp.dto.js';
 
 @Controller('auth')
 @Public()

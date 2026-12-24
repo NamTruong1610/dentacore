@@ -1,26 +1,27 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '../generated/prisma/client.js';
 import { Outbox } from '@nestjs/outbox';
 import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
-import { InviteTokenValidityDto } from './dto/invite-token-validity.dto.js';
 import { TokenService } from '../common/crypto/token.service.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { InvitePasswordSetupDto } from './dto/invite-password-setup.dto.js';
+import { InviteTokenValidityDto } from './dto/invite-token-validity.dto.js';
+
+import { MailService } from '../mail/mail.service.js';
+import { InviteTokenRepository } from './invite-token.repository.js';
 
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { InviteTokenRepository } from './invite-token.repository.js';
-import { MailService } from '../mail/mail.service.js';
-
+import { SessionInvalidError } from '../authentication/auth.errors.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
 import { EmployeeService } from '../employee/employee.service.js';
-import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
-import { PendingInvitationStore } from './stores/pending-invitation.store.js';
+import { InvalidOtpError } from '../mfa/mfa.errors.js';
 import { MfaService } from '../mfa/mfa.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { TOTPVerificationDto } from './dto/totp-verification.dto.js';
 import { MAX_ACTIVATION_ATTEMPTS, MAX_INVITE_SENDS } from './invitation.constants.js';
 import { EmployeeAlreadyInvitedError, InviteRateLimitedError, InviteTokenInvalidError, MfaSetupExpiredError, NoUninvitedEmployeeError } from './invitation.errors.js';
-import { SessionInvalidError } from '../authentication/auth.errors.js';
-import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
-import { InvalidOtpError } from '../mfa/mfa.errors.js';
-import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 
 @Injectable()
 export class InvitationService {
@@ -34,7 +35,7 @@ export class InvitationService {
     private readonly employeeService: EmployeeService,
     private readonly inviteTokenRepo: InviteTokenRepository,
     private readonly pendingInvitationStore: PendingInvitationStore,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>,
   ) { }
 
   private INVITE_DURATION: number = 7 * 24 * 60 * 60 * 1000;
@@ -125,7 +126,7 @@ export class InvitationService {
     const inviteTokenHash = this.tokenService.digest(invitePasswordSetupDto.inviteToken)
     const inviteTokenRecord = await this.inviteTokenRepo.findActiveInviteToken(inviteTokenHash)
 
-    if (!inviteTokenRecord) {
+    if (!inviteTokenRecord || !inviteTokenRecord.employeeId) {
       throw new InviteTokenInvalidError()
     }
     const passwordHash = await this.passwordHasher.hash(invitePasswordSetupDto.rawPassword)
@@ -193,7 +194,7 @@ export class InvitationService {
       if (!isMatched) throw new InviteTokenInvalidError()
 
       // Save mfa credentials
-      await this.mfaService.saveCredentials(inviteTokenRecord.employeeId, encryptedSecret, timeStep)
+      await this.mfaService.saveCredentials(employeeId, encryptedSecret, timeStep)
 
       // Save password hash and switch to active
       const isSaved = await this.employeeService.activateWithPasswordHash(employeeId, passwordHash)

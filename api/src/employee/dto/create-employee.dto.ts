@@ -1,5 +1,5 @@
-import { IsEmail, IsString, IsNotEmpty, IsOptional, Matches } from "class-validator"
 import { Transform } from 'class-transformer';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Matches } from "class-validator";
 
 export class CreateEmployeeDto {
   @IsString()
@@ -21,7 +21,7 @@ export class CreateEmployeeDto {
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? null : value?.trim().toLowerCase()))
   @Matches(/^\d{8}$/)
-  employeeNumber: string | null
+  employeeNumber: string
 
   @IsEmail()
   @IsNotEmpty()

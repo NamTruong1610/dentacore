@@ -1,29 +1,30 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ChangePasswordDto } from './dto/change-password.dto.js';
-import { EmployeeService } from '../employee/employee.service.js';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
-import { PasswordResetService } from '../password-reset/password-reset.service.js';
+import { Injectable, Logger } from '@nestjs/common';
 import { Outbox } from '@nestjs/outbox';
+import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../authentication/auth.constants.js';
+import { SessionInvalidError } from '../authentication/auth.errors.js';
+import { AuthAttemptsStore } from '../authentication/stores/auth-attempts.store.js';
+import { SessionStore } from '../authentication/stores/session.store.js';
+import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
+import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
+import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
+import { EmployeeService } from '../employee/employee.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { MailService } from '../mail/mail.service.js';
-import { SessionStore } from '../authentication/stores/session.store.js';
-import { MfaService } from '../mfa/mfa.service.js';
-import { AuthAttemptsStore } from '../authentication/stores/auth-attempts.store.js';
-import { MAX_OTP_FAILURES, MAX_STEP_UP_FAILURES } from '../authentication/auth.constants.js';
-import { PasswordsDoNotMatchError } from '../employee/employee.errors.js';
-import { InvalidCurrentPasswordError, NewPasswordSameAsOldError } from './account.errors.js';
 import { InvalidOtpError } from '../mfa/mfa.errors.js';
-import { ConcurrentUpdateError } from '../common/errors/concurrent-update.error.js';
-import { SessionInvalidError } from '../authentication/auth.errors.js';
+import { MfaService } from '../mfa/mfa.service.js';
+import { PasswordResetService } from '../password-reset/password-reset.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { InvalidCurrentPasswordError, NewPasswordSameAsOldError } from './account.errors.js';
+import { ChangePasswordDto } from './dto/change-password.dto.js';
 
 @Injectable()
 export class AccountService {
   private readonly logger = new Logger(AccountService.name)
   constructor(
     private readonly employeeService: EmployeeService,
-    private readonly txHost: TransactionHost<TransactionalAdapterPrisma>,
+    private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>,
     private readonly passwordHasher: PasswordHasher,
     private readonly passwordResetService: PasswordResetService,
     private readonly mailService: MailService,
@@ -47,7 +48,7 @@ export class AccountService {
 
     const employeeRecord = await this.employeeService.findActiveEmployeeWithPassword(employeeId)
 
-    if (!employeeRecord) {
+    if (!employeeRecord || !employeeRecord.passwordHash) {
       await this.sessionStore.revokeAll(employeeId);
       throw new SessionInvalidError();
     }

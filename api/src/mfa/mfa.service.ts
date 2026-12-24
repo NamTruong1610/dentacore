@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { generateSecret, verify, generateURI } from "otplib";
+import { generateSecret, generateURI, verify } from "otplib";
 import { SecretCipherService } from '../common/crypto/secret-cipher.service.js';
 import { MfaCredentialsRepository } from './mfa-credentials.repository.js';
 

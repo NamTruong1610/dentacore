@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { RedisKeys, RedisTtl } from './auth-redis.keys.js';
+import { Redis } from 'ioredis';
 import { TokenService } from '../../common/crypto/token.service.js';
 import { REDIS_AUTH } from '../../redis/redis.constants.js';
-import { Redis } from 'ioredis';
 import { RedisUtils } from '../../redis/redis.utils.js';
+import { RedisKeys, RedisTtl } from './auth-redis.keys.js';
 
 
 @Injectable()

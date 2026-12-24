@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
-import { managedNonce, utf8ToBytes, bytesToUtf8 } from '@noble/ciphers/utils.js';
+import { bytesToUtf8, managedNonce, utf8ToBytes } from '@noble/ciphers/utils.js';
 
 
 

@@ -1,15 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { LoginPasswordDto } from './dto/login-password.dto.js';
+import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
 import { TokenService } from '../common/crypto/token.service.js';
 import { EmployeeService } from '../employee/employee.service.js';
-import { PasswordHasher } from '../common/crypto/password-hasher.service.js';
-import { VerifyOtpDto } from './dto/verify-otp.dto.js';
-import { SessionStore } from './stores/session.store.js';
-import { MfaChallengeStore } from './stores/mfa-challenge.store.js';
 import { MfaService } from '../mfa/mfa.service.js';
 import { MAX_CHALLENGE_ATTEMPTS, MAX_LOGIN_ATTEMPTS, MAX_OTP_FAILURES } from './auth.constants.js';
-import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
 import { InvalidCredentialsError } from './auth.errors.js';
+import { LoginPasswordDto } from './dto/login-password.dto.js';
+import { VerifyOtpDto } from './dto/verify-otp.dto.js';
+import { AuthAttemptsStore } from './stores/auth-attempts.store.js';
+import { MfaChallengeStore } from './stores/mfa-challenge.store.js';
+import { SessionStore } from './stores/session.store.js';
 
 @Injectable()
 export class AuthService {
@@ -39,7 +39,7 @@ export class AuthService {
 
     const employeeRecord = await this.employeeService.findActiveByEmployeeNo(loginPasswordDto.employeeNumber)
 
-    if (!employeeRecord) {
+    if (!employeeRecord || !employeeRecord.passwordHash) {
       await this.registerLoginFailure(loginPasswordDto.employeeNumber)
       throw new InvalidCredentialsError()
     }
