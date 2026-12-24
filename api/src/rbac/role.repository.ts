@@ -115,6 +115,13 @@ export class RoleRepository {
     })
   }
 
+  async findActiveRoleById(id: string) {
+    return await this.txHost.tx.role.findFirst({
+      where: { id, deletedAt: null },
+      select: { isSystem: true }
+    })
+  }
+
   async deleteRole(id: string) {
     const { count } = await this.txHost.tx.role.updateMany({
       where: {

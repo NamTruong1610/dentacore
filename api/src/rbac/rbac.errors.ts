@@ -24,3 +24,9 @@ export class ActiveRoleError extends DomainError {
     super('Role is active');
   }
 }
+
+export class SystemRoleProtectedError extends DomainError {
+  readonly kind = 'forbidden';
+  readonly code = 'SYSTEM_ROLE_PROTECTED';
+  constructor() { super('System roles cannot be modified'); }
+}

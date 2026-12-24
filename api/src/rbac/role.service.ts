@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
 import { PermissionService } from './permission.service.js';
-import { ActiveRoleError, RoleNotFoundError, UnknownPermissionError } from './rbac.errors.js';
+import { ActiveRoleError, RoleNotFoundError, SystemRoleProtectedError, UnknownPermissionError } from './rbac.errors.js';
 import { RoleRepository } from './role.repository.js';
 import { PermissionCacheStore } from './stores/permission-cache.store.js';
 
@@ -31,21 +31,27 @@ export class RoleService {
   }
 
   async updateRole(roleId: string, updateRoleDto: UpdateRoleDto) {
+    const roleRecord = await this.roleRepo.findActiveRoleById(roleId)
+    if (roleRecord) throw new SystemRoleProtectedError()
     const updated = await this.roleRepo.updateRole(roleId, updateRoleDto.name, updateRoleDto.description)
     if (!updated) throw new RoleNotFoundError()
     return updated
   }
 
   async setRolePermissions(roleId: string, permIds: string[]) {
+    const roleRecord = await this.roleRepo.findActiveRoleById(roleId)
+    if (roleRecord) throw new SystemRoleProtectedError()
     const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
     if (!updated) throw new RoleNotFoundError()
     const employeeRoles = await this.roleRepo.findEmployeeRolesByRoleId(roleId)
-    const employeeIds = employeeRoles.map((employeeRole: { employeeId: string }) => (employeeRole.employeeId))
+    const employeeIds = employeeRoles.map((employeeRole) => (employeeRole.employeeId))
     await this.permissionStore.deletePermissions(employeeIds)
     return updated
   }
 
   async deleteRole(roleId: string) {
+    const systemRoleRecord = await this.roleRepo.findActiveRoleById(roleId)
+    if (systemRoleRecord) throw new SystemRoleProtectedError()
     const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
     if (!roleRecord) throw new RoleNotFoundError()
     if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
