@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common"
+import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common"
 import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
@@ -27,7 +27,7 @@ export class RoleController {
   }
 
   @RequirePermission('UPDATE', 'ROLE')
-  @Patch('roles/:id')
+  @Put('roles/:id/permissions')
   @HttpCode(HttpStatus.OK)
   async updateRolePermissions(
     @Param('id', ParseUUIDPipe ) id: string,
