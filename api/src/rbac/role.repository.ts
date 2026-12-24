@@ -63,13 +63,12 @@ export class RoleRepository {
       return await this.txHost.tx.role.update({
         data: {
           rolePermissions: {
-            updateMany: {
-              data: permissionIds.map(permissionId => ({ permissionId })),
-            }
+            deleteMany: { permissionId: { notIn: permissionIds } },
+            createMany: { data: permissionIds.map(permissionId => ({ permissionId })), skipDuplicates: true }
           }
         },
         where: {
-          roleId,
+          id: roleId,
           deletedAt: null
         },
         select: {
@@ -81,21 +80,36 @@ export class RoleRepository {
       })
     } catch (error) {
       if (isForeignKeyViolation(error, 'RolePermission_permissionId_fkey')) throw new UnknownPermissionError();
-      else if (isRecordNotFound(error)) throw new RoleNotFoundError()
+      else if (isRecordNotFound(error)) return null
       throw error;
     }
   }
 
   async findEmployeeRolesCount(id: string) {
-    return await this.txHost.tx.role.findUnique({
-      include: {
-        _count: {
-          select: { employeeRoles: true },
-        },
-      },
+    try {
+      return await this.txHost.tx.role.findFirst({
+        where: { id, deletedAt: null },
+        select: {
+          employeeRoles: {
+            where: { employee: { deletedAt: null } },
+            select: { employeeId: true }
+          },
+          _count: { select: { employeeRoles: true } }
+        }
+      })
+    } catch (error) {
+      if (isRecordNotFound(error)) return null
+      throw error
+    }
+  }
+
+  async findEmployeeIdsByRoleId(roleId: string) {
+    return await this.txHost.tx.employeeRole.findMany({
       where: {
-        id,
-        deletedAt: null
+        roleId
+      },
+      select: {
+        employeeId: true
       }
     })
   }
@@ -104,13 +118,8 @@ export class RoleRepository {
     const { count } = await this.txHost.tx.role.updateMany({
       where: {
         id,
-        deletedAt: null
+        deletedAt: new Date()
       },
-      employeeRoles: {
-        updateMany: {
-
-        }
-      }
     })
     return count === 1
   }

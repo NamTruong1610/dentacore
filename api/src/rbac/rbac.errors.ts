@@ -10,7 +10,7 @@ export class RoleNotFoundError extends DomainError {
 }
 
 export class UnknownPermissionError extends DomainError {
-  readonly kind = 'not_found';
+  readonly kind = 'invalid';
   readonly code = 'PERMISSION_NOT_FOUND';
   constructor() {
     super('Permission not found');

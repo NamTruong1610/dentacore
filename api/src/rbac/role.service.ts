@@ -36,18 +36,24 @@ export class RoleService {
     return updated
   }
 
-  async attachRolePermissions(roleId: string, permIds: string[]) {
+  async setRolePermissions(roleId: string, permIds: string[]) {
     const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
+    if (!updated) throw new RoleNotFoundError()
+    const employeeIds = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
+    await this.permissionStore.deletePermissions(employeeIds)
     return updated
   }
 
   async deleteRole(roleId: string) {
     const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
+    if (!roleRecord) throw new RoleNotFoundError()
     if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
     const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
     if (!isRoleDeleted) {
       throw new RoleNotFoundError()
     }
+    const employeeIds = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
+    await this.permissionStore.deletePermissions(employeeIds)
     return
   }
 
