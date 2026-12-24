@@ -3,6 +3,7 @@ import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
 import { RequirePermission } from "./decorators/permission.decorator.js"
+import { UpdateRolePermissionsDto } from "./dto/update-role-permissions.dto.js"
 
 @Controller('admin')
 export class RoleController {
@@ -23,6 +24,16 @@ export class RoleController {
     @Body() updateRoleDto: UpdateRoleDto
   ) {
     return this.roleService.updateRole(id, updateRoleDto)
+  }
+
+  @RequirePermission('UPDATE', 'ROLE')
+  @Patch('roles/:id')
+  @HttpCode(HttpStatus.OK)
+  async updateRolePermissions(
+    @Param('id', ParseUUIDPipe ) id: string,
+    @Body() updateRolePermissionsDto: UpdateRolePermissionsDto
+  ) {
+    return this.roleService.setRolePermissions(id, updateRolePermissionsDto.permissionIds)
   }
 
   @RequirePermission('DELETE', 'ROLE')

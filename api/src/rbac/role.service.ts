@@ -39,7 +39,7 @@ export class RoleService {
   async setRolePermissions(roleId: string, permIds: string[]) {
     const updated = await this.roleRepo.updateRolePermissions(roleId, permIds)
     if (!updated) throw new RoleNotFoundError()
-    const employeeIds = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
+    const { employeeIds } = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
     await this.permissionStore.deletePermissions(employeeIds)
     return updated
   }
@@ -52,8 +52,6 @@ export class RoleService {
     if (!isRoleDeleted) {
       throw new RoleNotFoundError()
     }
-    const employeeIds = await this.roleRepo.findEmployeeIdsByRoleId(roleId)
-    await this.permissionStore.deletePermissions(employeeIds)
     return
   }
 

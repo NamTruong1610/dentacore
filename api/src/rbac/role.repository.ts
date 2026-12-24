@@ -2,7 +2,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { Injectable } from '@nestjs/common';
 import { isForeignKeyViolation, isRecordNotFound } from '../prisma/prisma-errors.js';
-import { RoleNotFoundError, UnknownPermissionError } from './rbac.errors.js';
+import { UnknownPermissionError } from './rbac.errors.js';
 
 @Injectable()
 export class RoleRepository {
@@ -38,7 +38,8 @@ export class RoleRepository {
       return await this.txHost.tx.role.update({
         where: {
           id,
-          deletedAt: null
+          deletedAt: null,
+          isSystem: false
         },
         data: {
           name,
@@ -55,7 +56,6 @@ export class RoleRepository {
       if (isRecordNotFound(error)) return null
       throw error
     }
-
   }
 
   async updateRolePermissions(roleId: string, permissionIds: string[]) {
@@ -69,7 +69,8 @@ export class RoleRepository {
         },
         where: {
           id: roleId,
-          deletedAt: null
+          deletedAt: null,
+          isSystem: false
         },
         select: {
           id: true,
@@ -86,21 +87,20 @@ export class RoleRepository {
   }
 
   async findEmployeeRolesCount(id: string) {
-    try {
-      return await this.txHost.tx.role.findFirst({
-        where: { id, deletedAt: null },
-        select: {
-          employeeRoles: {
-            where: { employee: { deletedAt: null } },
-            select: { employeeId: true }
-          },
-          _count: { select: { employeeRoles: true } }
+    return await this.txHost.tx.role.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        _count: {
+          select: {
+            employeeRoles: {
+              where: {
+                employee: { deletedAt: null }
+              }
+            }
+          }
         }
-      })
-    } catch (error) {
-      if (isRecordNotFound(error)) return null
-      throw error
-    }
+      }
+    })
   }
 
   async findEmployeeIdsByRoleId(roleId: string) {
@@ -118,8 +118,12 @@ export class RoleRepository {
     const { count } = await this.txHost.tx.role.updateMany({
       where: {
         id,
-        deletedAt: new Date()
+        deletedAt: null,
+        isSystem: false
       },
+      data: {
+        deletedAt: new Date()
+      }
     })
     return count === 1
   }
