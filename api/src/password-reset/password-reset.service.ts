@@ -75,6 +75,7 @@ export class PasswordResetService {
     this.outbox.notify();
   }
   async issuePasswordResetToken(msg: { employeeId: string }) {
+    await this.employeeService.lockForShare(msg.employeeId)
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
     if (!employeeRecord || !employeeRecord.primaryEmail) {

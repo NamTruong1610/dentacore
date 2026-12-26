@@ -6,7 +6,7 @@ model Employee {
   firstName           String
   middleName          String?
   lastName            String
-  primaryEmail        String?              @unique
+  primaryEmail        String               @unique
   inviteStatus        InviteStatus         @default(UNINVITED)
   activeStatus        ActiveStatus         @default(INACTIVE)
   addresses           Address[]

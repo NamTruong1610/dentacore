@@ -87,6 +87,11 @@ export class EmployeeRepository {
   async findInvitable(id: string) {
     return await this.txHost.tx.employee.findFirst({
       where: { id, inviteStatus: InviteStatus.INVITED, activeStatus: ActiveStatus.INACTIVE, deletedAt: null },
+      select: {
+        primaryEmail: true,
+        id: true,
+        employeeNumber: true
+      }
     });
   }
 
@@ -170,7 +175,7 @@ export class EmployeeRepository {
     return await this.txHost.tx.employee.findFirst({
       select: {
         _count: {
-          select: { 
+          select: {
             inviteTokens: {
               where: {
                 consumedAt: null,
@@ -201,6 +206,20 @@ export class EmployeeRepository {
     })
   }
 
+  async lockForUpdate(id: string) {
+    const rows = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Employee" WHERE id = ${id} FOR UPDATE
+  `
+    return rows.length === 1
+  }
+
+  async lockForShare(id: string) {
+    const rows = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Employee" WHERE id = ${id} FOR SHARE
+  `
+    return rows.length === 1
+  }
+
   async markInvited(id: string) {
     const { count } = await this.txHost.tx.employee.updateMany({
       where: { id, inviteStatus: InviteStatus.UNINVITED, deletedAt: null },
@@ -213,7 +232,7 @@ export class EmployeeRepository {
     try {
       const { count } = await this.txHost.tx.employee.updateMany({
         where: {
-          id, 
+          id,
           primaryEmail: oldEmail,
           deletedAt: null,
         },

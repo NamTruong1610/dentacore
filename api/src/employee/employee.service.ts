@@ -42,6 +42,13 @@ export class EmployeeService {
     return await this.employeeRepo.findActiveEmployeeByIdWithPassword(employeeId)
   }
 
+  async lockForUpdate(id: string) {
+    return await this.employeeRepo.lockForUpdate(id)
+  }
+
+  async lockForShare(id: string) {
+    return await this.employeeRepo.lockForShare(id)
+  }
 
   async markInvited(id: string) {
     return await this.employeeRepo.markInvited(id)

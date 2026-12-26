@@ -40,6 +40,7 @@ export class AdminService {
     }
     await this.txHost.withTransaction(
       async () => {
+        await this.employeeService.lockForUpdate(employeeId)
 
         // Check if the employee has active password reset or invite tokens
         const employeeWithTokenCounts = await this.employeeService.findActiveWithTokens(employeeId)

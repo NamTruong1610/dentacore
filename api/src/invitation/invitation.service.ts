@@ -90,20 +90,21 @@ export class InvitationService {
 
   async issueInvite(msg: {
     employeeId: string,
-    email: string,
     issuerNationalId: string,
     employeeNumber: string
   }) {
     // Before the message is processed, a small window where a staff user deletes the invited user could make that user ineligible for issuance of an invite token in the database and invite email. 
     // findInvitable is a guard that closes such window
+    await this.employeeService.lockForShare(msg.employeeId)
     const employee = await this.employeeService.findInvitable(msg.employeeId);
     if (!employee) {
       this.logger.log('Invite email not sent: employee no longer invitable', { employeeId: msg.employeeId });
       return;
     }
+
     const rawToken = this.tokenService.generate();
-    await this.inviteTokenRepo.createInviteToken(employee.id, msg.email, this.tokenService.digest(rawToken), new Date(Date.now() + this.INVITE_DURATION), msg.issuerNationalId);
-    await this.mailService.sendInvite(msg.email, this.acceptUrl(rawToken), employee.employeeNumber);
+    await this.inviteTokenRepo.createInviteToken(employee.id, employee.primaryEmail, this.tokenService.digest(rawToken), new Date(Date.now() + this.INVITE_DURATION), msg.issuerNationalId);
+    await this.mailService.sendInvite(employee.primaryEmail, this.acceptUrl(rawToken), employee.employeeNumber);
   }
 
   // When the user opens the invite link in the email, this function runs first to check if the invte token is valid (not consumed/expired/deleted/revoked or had a user marked INVITED that references it)
