@@ -87,24 +87,6 @@ export class RoleRepository {
     }
   }
 
-  async findEmployeeRolesCount(id: string) {
-    return await this.txHost.tx.role.findFirst({
-      where: { id, deletedAt: null },
-      select: {
-        _count: {
-          select: {
-            employeeRoles: {
-              where: {
-                employee: { deletedAt: null }
-              }
-            }
-          }
-        },
-        isSystem: true
-      }
-    })
-  }
-
   async findEmployeeRolesByRoleId(roleId: string) {
     return await this.txHost.tx.employeeRole.findMany({
       where: {
@@ -121,15 +103,6 @@ export class RoleRepository {
       where: { id, deletedAt: null },
       select: { isSystem: true }
     })
-  }
-
-  async lockActiveRoleForUpdate(id: string) {
-    const rows = await this.txHost.tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Role"
-    WHERE id = ${id} AND "deletedAt" IS NULL
-    FOR UPDATE
-  `
-    return rows.length === 1
   }
 
   async lockActiveRolesForUpdate(ids: string[]) {
@@ -152,20 +125,6 @@ export class RoleRepository {
         }
       }
     })
-  }
-
-  async deleteRole(id: string) {
-    const { count } = await this.txHost.tx.role.updateMany({
-      where: {
-        id,
-        deletedAt: null,
-        isSystem: false
-      },
-      data: {
-        deletedAt: new Date()
-      }
-    })
-    return count === 1
   }
 
   async deleteRoles(ids: string[]) {

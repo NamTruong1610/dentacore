@@ -52,14 +52,13 @@ export class RoleService {
   }
 
   async deleteRole(roleId: string) {
-    const isLocked = await this.roleRepo.lockActiveRoleForUpdate(roleId)
+    const isLocked = await this.roleRepo.lockActiveRolesForUpdate([roleId])
     if (!isLocked) throw new RoleNotFoundError()
     // Employees count makes sure there's no employee with this role so it's available for delete  
-    const roleRecord = await this.roleRepo.findEmployeeRolesCount(roleId)
-    if (!roleRecord) throw new RoleNotFoundError()
-    if (roleRecord.isSystem) throw new SystemRoleProtectedError()
-    if (roleRecord._count.employeeRoles > 0) throw new ActiveRoleError()
-    const isRoleDeleted = await this.roleRepo.deleteRole(roleId)
+    const roles = await this.roleRepo.findRolesForDeletion([roleId])
+    if (roles.some(role => role.isSystem)) throw new SystemRoleProtectedError()
+    if (roles.some(role => role._count.employeeRoles > 0)) throw new ActiveRoleError()
+    const isRoleDeleted = await this.roleRepo.deleteRoles([roleId])
     if (!isRoleDeleted) {
       throw new RoleNotFoundError()
     }
