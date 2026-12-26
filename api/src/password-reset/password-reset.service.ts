@@ -78,7 +78,7 @@ export class PasswordResetService {
     await this.employeeService.lockForShare(msg.employeeId)
     const employeeRecord = await this.employeeService.findActiveByEmployeeId(msg.employeeId)
 
-    if (!employeeRecord || !employeeRecord.primaryEmail) {
+    if (!employeeRecord) {
       this.logger.log('Password reset email not sent: no active employee with an email', { employeeId: msg.employeeId })
       return
     }

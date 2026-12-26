@@ -84,4 +84,16 @@ export class RoleService {
       }
     )
   }
+
+  async hasSystemRole(employeeId: string) {
+    return await this.roleRepo.hasSystemRole(employeeId)
+  }
+
+  async countActiveAdminAssignments() {
+    return await this.roleRepo.countActiveAdminAssignments()
+  }
+
+  async lockSystemAdminForUpdate(id: string) {
+    return await this.roleRepo.lockSystemAdminForUpdate(id)
+  }
 }

@@ -14,6 +14,8 @@ import { MAX_EMAIL_CHANGES } from './admin.constants.js';
 import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
+import { RoleService } from '../rbac/role.service.js';
+import { LastAdminError } from '../rbac/rbac.errors.js';
 
 @Injectable()
 export class AdminService {
@@ -22,6 +24,7 @@ export class AdminService {
     private readonly employeeService: EmployeeService,
     private readonly passwordResetService: PasswordResetService,
     private readonly inviteService: InvitationService,
+    private readonly roleService: RoleService,
     private readonly mailService: MailService,
     private readonly sessionStore: SessionStore,
     private readonly adminLimitsStore: AdminLimitsStore,
@@ -115,9 +118,15 @@ export class AdminService {
   async deactivateEmployeeAccount(employeeId: string) {
     await this.txHost.withTransaction(
       async () => {
+        await this.roleService.lockSystemAdminForUpdate(employeeId)
+        const isSystemAdmin = await this.roleService.hasSystemRole(employeeId)
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
           throw new DeactivationFailedError()
+        }
+        if (isSystemAdmin) {
+          const count = await this.roleService.countActiveAdminAssignments()
+          if (count === 0) throw new LastAdminError()
         }
         // Inside the transaction: if Redis fails, the deactivation rolls back and the admin can retry,
         // instead of committing an inactive employee whose sessions still work.

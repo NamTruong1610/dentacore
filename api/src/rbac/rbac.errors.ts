@@ -30,3 +30,9 @@ export class SystemRoleProtectedError extends DomainError {
   readonly code = 'SYSTEM_ROLE_PROTECTED';
   constructor() { super('System roles cannot be modified'); }
 }
+
+export class LastAdminError extends DomainError {
+  readonly kind = 'conflict';
+  readonly code = 'LAST_ADMIN';
+  constructor() { super('At least one active employee must keep a system role'); }
+}

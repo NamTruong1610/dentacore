@@ -19,7 +19,6 @@ export class InviteEmailHandler {
   async handleInvite(
     msg: {
       employeeId: string,
-      email: string,
       issuerNationalId:
       string,
       employeeNumber: string

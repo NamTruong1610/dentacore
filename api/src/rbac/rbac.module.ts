@@ -16,7 +16,7 @@ import { PermissionCacheStore } from './stores/permission-cache.store.js';
     RoleService,
     RoleRepository
   ],
-  exports: [PermissionService, PermissionsGuard],
+  exports: [PermissionService, PermissionsGuard, RoleService],
   controllers: [
     RoleController,
   ]

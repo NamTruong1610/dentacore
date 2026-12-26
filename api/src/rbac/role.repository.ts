@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { isForeignKeyViolation, isRecordNotFound } from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UnknownPermissionError } from './rbac.errors.js';
+import { ActiveStatus } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class RoleRepository {
@@ -105,15 +106,6 @@ export class RoleRepository {
     })
   }
 
-  async lockActiveRolesForUpdate(ids: string[]) {
-    return await this.txHost.tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM "Role"
-    WHERE id = ANY(${ids}::text[]) AND "deletedAt" IS NULL
-    ORDER BY id
-    FOR UPDATE
-  `
-  }
-
   async findRolesForDeletion(ids: string[]) {
     return await this.txHost.tx.role.findMany({
       where: { id: { in: ids }, deletedAt: null },
@@ -125,6 +117,39 @@ export class RoleRepository {
         }
       }
     })
+  }
+
+  async hasSystemRole(employeeId: string) {
+    const count = await this.txHost.tx.employeeRole.count({
+      where: { employeeId, role: { isSystem: true, deletedAt: null } }
+    })
+    return count > 0
+  }
+
+  async countActiveAdminAssignments() {
+    return await this.txHost.tx.employeeRole.count({
+      where: {
+        role: { isSystem: true, deletedAt: null },
+        employee: { deletedAt: null, activeStatus: ActiveStatus.ACTIVE }
+      }
+    })
+  }
+
+  async lockActiveRolesForUpdate(ids: string[]) {
+    return await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Role"
+    WHERE id = ANY(${ids}::text[]) AND "deletedAt" IS NULL
+    ORDER BY id
+    FOR UPDATE
+  `
+  }
+
+  async lockSystemAdminForUpdate(id: string) {
+    return await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id from "Role"
+    WHERE "isSystem" = true AND "deletedAt" IS NULL 
+    FOR UPDATE
+    `
   }
 
   async deleteRoles(ids: string[]) {

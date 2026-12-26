@@ -93,8 +93,6 @@ export class InvitationService {
     issuerNationalId: string,
     employeeNumber: string
   }) {
-    // Before the message is processed, a small window where a staff user deletes the invited user could make that user ineligible for issuance of an invite token in the database and invite email. 
-    // findInvitable is a guard that closes such window
     await this.employeeService.lockForShare(msg.employeeId)
     const employee = await this.employeeService.findInvitable(msg.employeeId);
     if (!employee) {

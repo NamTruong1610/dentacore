@@ -9,10 +9,11 @@ import { AdminRepository } from './admin.repository.js';
 import { AdminService } from './admin.service.js';
 import { EmailChangeHandler } from './handlers/email-change.handler.js';
 import { AdminLimitsStore } from './stores/admin-limits.store.js';
+import { RbacModule } from '../rbac/rbac.module.js';
 
 @Module({
   controllers: [AdminController],
   providers: [AdminService, AdminRepository, EmailChangeHandler, AdminLimitsStore],
-  imports: [EmployeeModule, InvitationModule, PasswordResetModule, MailModule, AuthModule]
+  imports: [EmployeeModule, InvitationModule, PasswordResetModule, MailModule, AuthModule, RbacModule]
 })
 export class AdminModule {}
