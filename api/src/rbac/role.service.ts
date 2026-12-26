@@ -93,7 +93,7 @@ export class RoleService {
     return await this.roleRepo.countActiveAdminAssignments()
   }
 
-  async lockSystemAdminForUpdate(id: string) {
-    return await this.roleRepo.lockSystemAdminForUpdate(id)
+  async lockSystemRoles(id: string) {
+    return await this.roleRepo.lockSystemRoles(id)
   }
 }

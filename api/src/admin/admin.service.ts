@@ -118,7 +118,7 @@ export class AdminService {
   async deactivateEmployeeAccount(employeeId: string) {
     await this.txHost.withTransaction(
       async () => {
-        await this.roleService.lockSystemAdminForUpdate(employeeId)
+        await this.roleService.lockSystemRoles(employeeId)
         const isSystemAdmin = await this.roleService.hasSystemRole(employeeId)
         const isDeactivated = await this.employeeService.deactivateAccount(employeeId)
         if (!isDeactivated) {
