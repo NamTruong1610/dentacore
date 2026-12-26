@@ -144,10 +144,11 @@ export class RoleRepository {
   `
   }
 
-  async lockSystemRoles(id: string) {
+  async lockSystemRoles() {
     return await this.txHost.tx.$queryRaw<{ id: string }[]>`
     SELECT id from "Role"
     WHERE "isSystem" = true AND "deletedAt" IS NULL 
+    ORDER BY id
     FOR UPDATE
     `
   }

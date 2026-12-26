@@ -78,7 +78,6 @@ export class InvitationService {
           key: employeeRecord.id,
           payload: {
             employeeId: employeeRecord.id,
-            email,
             employeeNumber: employeeRecord.employeeNumber,
             issuerNationalId: issuerRecord.nationalId
           },
