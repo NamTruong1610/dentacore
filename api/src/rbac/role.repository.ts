@@ -123,6 +123,37 @@ export class RoleRepository {
     })
   }
 
+  async lockActiveRoleForUpdate(id: string) {
+    const rows = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Role"
+    WHERE id = ${id} AND "deletedAt" IS NULL
+    FOR UPDATE
+  `
+    return rows.length === 1
+  }
+
+  async lockActiveRolesForUpdate(ids: string[]) {
+    return await this.txHost.tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Role"
+    WHERE id = ANY(${ids}::text[]) AND "deletedAt" IS NULL
+    ORDER BY id
+    FOR UPDATE
+  `
+  }
+
+  async findRolesForDeletion(ids: string[]) {
+    return await this.txHost.tx.role.findMany({
+      where: { id: { in: ids }, deletedAt: null },
+      select: {
+        id: true,
+        isSystem: true,
+        _count: {
+          select: { employeeRoles: { where: { employee: { deletedAt: null } } } }
+        }
+      }
+    })
+  }
+
   async deleteRole(id: string) {
     const { count } = await this.txHost.tx.role.updateMany({
       where: {
@@ -137,19 +168,12 @@ export class RoleRepository {
     return count === 1
   }
 
-  // async deleteRoles(roleIds: string[]) {
-  //   const { count } = await this.txHost.tx.role.updateMany({
-  //     data: {
-  //       deletedAt: new Date()
-  //     },
-  //     where: {
-  //       id: {
-  //         in: roleIds
-  //       },
-  //       deletedAt: null,
-  //       isSystem: false
-  //     }
-  //   })
-  //   return count === roleIds.length
-  // }
+  async deleteRoles(ids: string[]) {
+    const { count } = await this.txHost.tx.role.updateMany({
+      where: { id: { in: ids }, deletedAt: null, isSystem: false },
+      data: { deletedAt: new Date() }
+    })
+    return count
+  }
 }
+

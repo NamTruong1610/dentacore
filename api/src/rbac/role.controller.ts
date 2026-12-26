@@ -47,7 +47,7 @@ export class RoleController {
   }
 
   @RequirePermission('DELETE', 'ROLE')
-  @Delete('roles')
+  @Post('roles/bulk-delete')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deleteRoles(
     @Body() deleteRolesDto: DeleteRolesDto
