@@ -10,16 +10,16 @@ import { InvitationService } from '../invitation/invitation.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { PasswordResetService } from '../password-reset/password-reset.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { MAX_EMAIL_CHANGES } from './admin.constants.js';
-import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './admin.errors.js';
+import { MAX_EMAIL_CHANGES } from './employee-management.constants.js';
+import { ActiveInviteTokenError, ActivePasswordResetTokenError, CurrentEmailMismatchError, DeactivationFailedError, EmailChangeRateLimitedError, EmailUpdateConflictError, ReactivationFailedError } from './employee-management.errors.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
-import { AdminLimitsStore } from './stores/admin-limits.store.js';
+import { EmailChangeLimitsStore } from './stores/email-change-limit.store.js';
 import { RoleService } from '../rbac/role.service.js';
 import { LastAdminError } from '../rbac/rbac.errors.js';
 
 @Injectable()
-export class AdminService {
-  private readonly logger = new Logger(AdminService.name)
+export class EmployeeManagementService {
+  private readonly logger = new Logger(EmployeeManagementService.name)
   constructor(
     private readonly employeeService: EmployeeService,
     private readonly passwordResetService: PasswordResetService,
@@ -27,13 +27,13 @@ export class AdminService {
     private readonly roleService: RoleService,
     private readonly mailService: MailService,
     private readonly sessionStore: SessionStore,
-    private readonly adminLimitsStore: AdminLimitsStore,
+    private readonly emailChangeLimitsStore: EmailChangeLimitsStore,
     private readonly outbox: Outbox<Prisma.TransactionClient>,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>,
   ) { }
 
   async changePrimaryEmail(employeeId: string, changeEmailDto: ChangeEmailDto) {
-    const emailChangeAttempts = await this.adminLimitsStore.registerEmailChange(employeeId)
+    const emailChangeAttempts = await this.emailChangeLimitsStore.registerEmailChange(employeeId)
 
     if (emailChangeAttempts > MAX_EMAIL_CHANGES) {
       if (emailChangeAttempts === MAX_EMAIL_CHANGES + 1) {

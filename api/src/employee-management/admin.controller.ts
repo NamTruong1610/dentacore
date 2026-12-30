@@ -4,25 +4,15 @@ import type { CurrentUserPayload } from '../common/types/request-user.js';
 import { InviteEmployeeDto } from '../invitation/dto/invite-employee.dto.js';
 import { InvitationService } from '../invitation/invitation.service.js';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
-import { AdminService } from './admin.service.js';
+import { EmployeeManagementService } from './employee-management.service.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 
 @Controller('admin')
 export class AdminController {
   constructor(
-    private readonly adminService: AdminService,
+    private readonly employeeManagementService: EmployeeManagementService,
     private readonly invitationService: InvitationService
   ) {}
-
-  @RequirePermission('CREATE', 'EMPLOYEE')
-  @Post('employees/invite')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  inviteNewEmployee(
-    @CurrentUser() user: CurrentUserPayload,
-    @Body() inviteEmployeeDto: InviteEmployeeDto
-  ) {
-    return this.invitationService.inviteEmployee(user.id, inviteEmployeeDto.email)
-  }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
   @Patch('employees/:id/email')
@@ -31,7 +21,7 @@ export class AdminController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() changeEmailDto: ChangeEmailDto
   ) {
-    return this.adminService.changePrimaryEmail(id, changeEmailDto)
+    return this.employeeManagementService.changePrimaryEmail(id, changeEmailDto)
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
@@ -40,7 +30,7 @@ export class AdminController {
   async deactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe ) id: string,
   ) {
-    return this.adminService.deactivateEmployeeAccount(id)
+    return this.employeeManagementService.deactivateEmployeeAccount(id)
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
@@ -49,7 +39,7 @@ export class AdminController {
   async revokeInviteAndPasswordResetTokens(
     @Param('id', ParseUUIDPipe) id: string
   ) {
-    return this.adminService.revokeInviteAndPasswordResetTokens(id)
+    return this.employeeManagementService.revokeInviteAndPasswordResetTokens(id)
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
@@ -58,6 +48,6 @@ export class AdminController {
   async reactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.adminService.reactivateEmployeeAccount(id)
+    return this.employeeManagementService.reactivateEmployeeAccount(id)
   }
 }

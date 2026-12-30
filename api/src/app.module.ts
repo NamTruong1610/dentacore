@@ -8,7 +8,7 @@ import { fromPrisma, PostgresOutboxStore } from '@nestjs/outbox/postgres';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ClsModule } from 'nestjs-cls';
 import { AccountModule } from './account/account.module.js';
-import { AdminModule } from './admin/admin.module.js';
+import { AdminModule } from './employee-management/admin.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './authentication/auth.module.js';

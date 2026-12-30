@@ -3,7 +3,7 @@ import { AttemptCounter } from '../../redis/attempt-counter.js';
 import { AdminRedisKeys, AdminRedisTtl } from './admin-redis.keys.js';
 
 @Injectable()
-export class AdminLimitsStore {
+export class EmailChangeLimitsStore {
   constructor(
     private readonly counter: AttemptCounter,
   ) { }

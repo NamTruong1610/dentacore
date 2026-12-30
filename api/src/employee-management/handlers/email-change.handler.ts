@@ -4,14 +4,14 @@ import { Injectable } from '@nestjs/common';
 import { OnOutboxMessage, type OutboxHandlerContext } from '@nestjs/outbox';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { AdminService } from '../admin.service.js';
+import { EmployeeManagementService } from '../employee-management.service.js';
 
 
 @Injectable()
 export class EmailChangeHandler {
 
   constructor(
-    private readonly adminService: AdminService,
+    private readonly employeeManagementService: EmployeeManagementService,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>
   ) { }
 
@@ -26,7 +26,7 @@ export class EmailChangeHandler {
     ctx: OutboxHandlerContext<Prisma.TransactionClient>
   ) {
     await this.txHost.withTransaction({ timeout: 15_000 }, async () =>
-      ctx.processInTransaction(this.txHost.tx, () => this.adminService.sendEmailChangeToOldAddress(msg)),
+      ctx.processInTransaction(this.txHost.tx, () => this.employeeManagementService.sendEmailChangeToOldAddress(msg)),
     );
   }
 
@@ -38,7 +38,7 @@ export class EmailChangeHandler {
     }, ctx: OutboxHandlerContext<Prisma.TransactionClient>) {
     await this.txHost.withTransaction({ timeout: 15_000 }, async () =>
       ctx.processInTransaction(this.txHost.tx, () =>
-        this.adminService.sendEmailChangedToNewAddress(msg)),
+        this.employeeManagementService.sendEmailChangedToNewAddress(msg)),
     )
   }
 
