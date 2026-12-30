@@ -1,17 +1,16 @@
-import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { InvitationService } from '../invitation/invitation.service.js';
+import { Body, Controller, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Put } from '@nestjs/common';
 import { RequirePermission } from '../rbac/decorators/permission.decorator.js';
 import { EmployeeManagementService } from './employee-management.service.js';
 import { ChangeEmailDto } from './dto/change-email.dto.js';
 
-@Controller('admin')
+@Controller('admin/employees')
 export class EmployeeManagementController {
   constructor(
     private readonly employeeManagementService: EmployeeManagementService,
   ) {}
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Patch('employees/:id/email')
+  @Patch(':id/email')
   @HttpCode(HttpStatus.NO_CONTENT)
   async changeEmail(
     @Param('id', ParseUUIDPipe) id: string,
@@ -21,7 +20,7 @@ export class EmployeeManagementController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put('employees/:id/deactivate')
+  @Put(':id/deactivate')
   @HttpCode(HttpStatus.NO_CONTENT)
   async deactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe ) id: string,
@@ -30,7 +29,7 @@ export class EmployeeManagementController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put('employees/:id/revoke')
+  @Put(':id/revoke')
   @HttpCode(HttpStatus.NO_CONTENT)
   async revokeInviteAndPasswordResetTokens(
     @Param('id', ParseUUIDPipe) id: string
@@ -39,7 +38,7 @@ export class EmployeeManagementController {
   }
 
   @RequirePermission('UPDATE', 'EMPLOYEE')
-  @Put('employees/:id/reactivate')
+  @Put(':id/reactivate')
   @HttpCode(HttpStatus.NO_CONTENT)
   async reactivateEmployeeAccount(
     @Param('id', ParseUUIDPipe) id: string,

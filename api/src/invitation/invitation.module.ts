@@ -8,12 +8,12 @@ import { InvitationService } from './invitation.service.js';
 import { InviteTokenRepository } from './invite-token.repository.js';
 import { PendingInvitationStore } from './stores/pending-invitation.store.js';
 import { InvitationAdminController } from './invitation-admin.controller.js';
-
+import { InvitationController } from './invitation.controller.js';
 
 @Module({
   imports: [EmployeeModule, MailModule, CryptoModule, MfaModule],
   exports: [InvitationService],
   providers: [InvitationService, InviteTokenRepository, InviteEmailHandler, PendingInvitationStore],
-  controllers: [InvitationAdminController]
+  controllers: [InvitationController, InvitationAdminController]
 })
 export class InvitationModule {}

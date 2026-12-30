@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
-import { EmployeeManagementRedisKeys, EmployeeManagementRedisTtl } from './employee-management.keys.js';
+import { EmployeeManagementRedisKeys, EmployeeManagementRedisTtl } from './employee-management-redis.keys.js';
 
 @Injectable()
 export class EmailChangeLimitsStore {
