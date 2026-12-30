@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AttemptCounter } from '../../redis/attempt-counter.js';
-import { AdminRedisKeys, AdminRedisTtl } from './admin-redis.keys.js';
+import { EmployeeManagementRedisKeys, EmployeeManagementRedisTtl } from './employee-management.keys.js';
 
 @Injectable()
 export class EmailChangeLimitsStore {
@@ -10,8 +10,8 @@ export class EmailChangeLimitsStore {
 
   async registerEmailChange(employeeId: string) {
     return await this.counter.hit(
-      AdminRedisKeys.emailChangeKey(employeeId),
-      AdminRedisTtl.emailChange
+      EmployeeManagementRedisKeys.emailChangeKey(employeeId),
+      EmployeeManagementRedisTtl.emailChange
     );
   }
 

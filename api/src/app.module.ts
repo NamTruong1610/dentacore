@@ -8,7 +8,7 @@ import { fromPrisma, PostgresOutboxStore } from '@nestjs/outbox/postgres';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ClsModule } from 'nestjs-cls';
 import { AccountModule } from './account/account.module.js';
-import { AdminModule } from './employee-management/admin.module.js';
+import { EmployeeManagementModule } from './employee-management/employee-management.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './authentication/auth.module.js';
@@ -72,7 +72,7 @@ import { RedisModule } from './redis/redis.module.js';
     RbacModule,
     PasswordResetModule,
     AccountModule,
-    AdminModule,
+    EmployeeManagementModule,
   ],
   controllers: [AppController],
   providers: [
