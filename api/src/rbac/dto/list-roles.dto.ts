@@ -38,7 +38,7 @@ export class ListRolesDto {
 
   @IsOptional()
   @IsEnum(Order)
-  order: Order = (this.sortBy === SortBy.UPDATED_AT ||  this.sortBy === SortBy.CREATED_AT) ? Order.DESC : Order.ASC
+  order?: Order 
 
   @IsOptional()
   @Type(() => Date)

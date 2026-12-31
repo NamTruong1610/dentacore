@@ -8,7 +8,7 @@ import { PermissionService } from './permission.service.js';
 import { ActiveRoleError, DateRangeError, RoleNotFoundError, SystemRoleProtectedError, UnknownPermissionError } from './rbac.errors.js';
 import { RoleRepository } from './role.repository.js';
 import { PermissionCacheStore } from './stores/permission-cache.store.js';
-import { ListRolesDto } from './dto/list-roles.dto.js';
+import { ListRolesDto, Order, SortBy } from './dto/list-roles.dto.js';
 
 @Injectable()
 export class RoleService {
@@ -24,7 +24,8 @@ export class RoleService {
   async listRoles(listRolesDto: ListRolesDto) {
     const { updatedFrom, updatedTo, createdFrom, createdTo } = listRolesDto
     if (createdFrom && createdTo && createdFrom >= createdTo || updatedFrom && updatedTo && updatedFrom >= updatedTo) throw new DateRangeError()
-    const roleRecords = await this.roleRepo.findRolesPage(listRolesDto)
+    const order = listRolesDto.order ?? (listRolesDto.sortBy === SortBy.NAME ? Order.ASC : Order.DESC)
+    const roleRecords = await this.roleRepo.findRolesPage({ ...listRolesDto, order })
 
     return {
       roles: roleRecords.roles,
