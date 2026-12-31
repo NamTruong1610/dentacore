@@ -5,6 +5,9 @@ import { isForeignKeyViolation, isRecordNotFound } from '../prisma/prisma-errors
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UnknownPermissionError } from './rbac.errors.js';
 import { ActiveStatus } from '../generated/prisma/enums.js';
+import { QueryParams } from './role.service.js';
+import { Order, SortBy } from './dto/list-roles.dto.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class RoleRepository {
@@ -117,6 +120,47 @@ export class RoleRepository {
         }
       }
     })
+  }
+
+  async findAllRoles(queryParams: QueryParams) {
+    const where: Prisma.RoleWhereInput = {
+      ...(queryParams.keyword && {
+        OR: [
+          { name: { contains: queryParams.keyword, mode: 'insensitive' } },
+          { description: { contains: queryParams.keyword, mode: 'insensitive' } },
+        ],
+      }),
+      deletedAt: null,
+      createdAt: { gte: queryParams.createdFrom, lt: queryParams.createdTo },
+      updatedAt: { gte: queryParams.updatedFrom, lt: queryParams.updatedTo },
+    }
+    const [roles, total] = await Promise.all([
+      this.txHost.tx.role.findMany({
+        where,
+        skip: (queryParams.page - 1) * queryParams.pageSize,
+        take: queryParams.pageSize,
+        orderBy: [{
+          ...queryParams.sortBy === SortBy.CREATED_AT ? {
+            createdAt: queryParams.order === Order.ASC ? "asc" : "desc"
+          } : {
+            ...queryParams.sortBy === SortBy.UPDATED_AT ? {
+              updatedAt: queryParams.order === Order.ASC ? "asc" : "desc"
+            } : {
+              name: queryParams.order === Order.ASC ? "asc" : "desc"
+            }
+          }
+        }, { id: 'asc' }],
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          updatedAt: true,
+          createdAt: true
+        }
+      }),
+      this.txHost.tx.role.count({ where })
+    ])
+    return { roles, total }
   }
 
   async hasSystemRole(employeeId: string) {

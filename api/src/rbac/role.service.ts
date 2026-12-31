@@ -8,6 +8,19 @@ import { PermissionService } from './permission.service.js';
 import { ActiveRoleError, RoleNotFoundError, SystemRoleProtectedError, UnknownPermissionError } from './rbac.errors.js';
 import { RoleRepository } from './role.repository.js';
 import { PermissionCacheStore } from './stores/permission-cache.store.js';
+import { ListRolesDto } from './dto/list-roles.dto.js';
+
+export interface QueryParams {
+  page: number,
+  pageSize: number,
+  keyword?: string,
+  createdFrom?: Date,
+  createdTo?: Date,
+  updatedFrom?: Date,
+  updatedTo?: Date,
+  sortBy: string,
+  order: string
+}
 
 @Injectable()
 export class RoleService {
@@ -19,6 +32,30 @@ export class RoleService {
   ) { }
 
   private readonly logger = new Logger(RoleService.name);
+
+  async getAllRoles(listRolesDto: ListRolesDto) {
+    const queryParams = {
+      page: listRolesDto.page,
+      pageSize: listRolesDto.pageSize,
+      keyword: listRolesDto.keyword,
+      createdFrom: listRolesDto.createdFrom,
+      createdTo: listRolesDto.createdTo,
+      updatedFrom: listRolesDto.updatedFrom,
+      updatedTo: listRolesDto.updatedTo,
+      sortBy: listRolesDto.sortBy,
+      order: listRolesDto.order
+    }
+    const roleRecords = await this.roleRepo.findAllRoles(queryParams)
+    if (!roleRecords) throw new RoleNotFoundError()
+
+    return { 
+      roles: roleRecords.roles, 
+      page: listRolesDto.page, 
+      pageSize: listRolesDto.pageSize, 
+      total: roleRecords.total, 
+      totalPages: Math.ceil(roleRecords.total / listRolesDto.pageSize) 
+    }
+  }
 
   async createRole(createRoleDto: CreateRoleDto) {
     await this.txHost.withTransaction(

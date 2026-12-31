@@ -1,14 +1,24 @@
-import { Body, Controller, Delete, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common"
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query } from "@nestjs/common"
 import { RequirePermission } from "./decorators/permission.decorator.js"
 import { CreateRoleDto } from "./dto/create-role.dto.js"
 import { UpdateRolePermissionsDto } from "./dto/update-role-permissions.dto.js"
 import { UpdateRoleDto } from "./dto/update-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { DeleteRolesDto } from "./dto/delete-roles.dto.js"
+import { ListRolesDto } from "./dto/list-roles.dto.js"
 
 @Controller('admin')
 export class RoleController {
   constructor(private readonly roleService: RoleService) {}
+
+  @RequirePermission('READ', 'ROLE')
+  @Get('roles')
+  @HttpCode(HttpStatus.OK)
+  async getRoles(
+    @Query('page') listRolesDto: ListRolesDto
+  ) {
+    return this.roleService.getAllRoles(listRolesDto)
+  }
   
   @RequirePermission('CREATE', 'ROLE')
   @Post('roles')
