@@ -36,3 +36,9 @@ export class LastAdminError extends DomainError {
   readonly code = 'LAST_ADMIN';
   constructor() { super('At least one active employee must keep a system role'); }
 }
+
+export class DateRangeError extends DomainError {
+  readonly kind = 'invalid';
+  readonly code = 'INVALID_DATE_RANGE';
+  constructor() { super('Invalid date range'); }
+}

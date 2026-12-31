@@ -1,9 +1,9 @@
 import { Transform, Type } from "class-transformer";
-import { ArrayNotEmpty, ArrayUnique, IsArray, IsDate, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
+import { IsDate, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 
 export enum Order {
-  ASC = 'ascending',
-  DESC = 'descending',
+  ASC = 'asc',
+  DESC = 'desc',
 }
 
 export enum SortBy {
@@ -34,11 +34,11 @@ export class ListRolesDto {
 
   @IsOptional()
   @IsEnum(SortBy)
-  sortBy: string = SortBy.UPDATED_AT
+  sortBy: SortBy = SortBy.UPDATED_AT
 
   @IsOptional()
   @IsEnum(Order)
-  order: string = Order.DESC
+  order: Order = (this.sortBy === SortBy.UPDATED_AT ||  this.sortBy === SortBy.CREATED_AT) ? Order.DESC : Order.ASC
 
   @IsOptional()
   @Type(() => Date)

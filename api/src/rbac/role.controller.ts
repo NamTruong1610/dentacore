@@ -15,9 +15,9 @@ export class RoleController {
   @Get('roles')
   @HttpCode(HttpStatus.OK)
   async getRoles(
-    @Query('page') listRolesDto: ListRolesDto
+    @Query() listRolesDto: ListRolesDto
   ) {
-    return this.roleService.getAllRoles(listRolesDto)
+    return this.roleService.listRoles(listRolesDto)
   }
   
   @RequirePermission('CREATE', 'ROLE')

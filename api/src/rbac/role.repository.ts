@@ -5,8 +5,7 @@ import { isForeignKeyViolation, isRecordNotFound } from '../prisma/prisma-errors
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UnknownPermissionError } from './rbac.errors.js';
 import { ActiveStatus } from '../generated/prisma/enums.js';
-import { QueryParams } from './role.service.js';
-import { Order, SortBy } from './dto/list-roles.dto.js';
+import { ListRolesDto, SortBy } from './dto/list-roles.dto.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
@@ -122,7 +121,7 @@ export class RoleRepository {
     })
   }
 
-  async findAllRoles(queryParams: QueryParams) {
+  async findRolesPage(queryParams: ListRolesDto) {
     const where: Prisma.RoleWhereInput = {
       ...(queryParams.keyword && {
         OR: [
@@ -141,12 +140,12 @@ export class RoleRepository {
         take: queryParams.pageSize,
         orderBy: [{
           ...queryParams.sortBy === SortBy.CREATED_AT ? {
-            createdAt: queryParams.order === Order.ASC ? "asc" : "desc"
+            createdAt: queryParams.order
           } : {
             ...queryParams.sortBy === SortBy.UPDATED_AT ? {
-              updatedAt: queryParams.order === Order.ASC ? "asc" : "desc"
+              updatedAt: queryParams.order
             } : {
-              name: queryParams.order === Order.ASC ? "asc" : "desc"
+              name: queryParams.order
             }
           }
         }, { id: 'asc' }],
@@ -155,7 +154,8 @@ export class RoleRepository {
           name: true,
           description: true,
           updatedAt: true,
-          createdAt: true
+          createdAt: true,
+          isSystem: true
         }
       }),
       this.txHost.tx.role.count({ where })
