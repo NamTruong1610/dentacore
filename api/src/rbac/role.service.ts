@@ -4,7 +4,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateRoleDto } from './dto/create-role.dto.js';
 import { UpdateRoleDto } from './dto/update-role.dto.js';
-import { PermissionService } from './permission.service.js';
 import { ActiveRoleError, DateRangeError, RoleNotFoundError, SystemRoleProtectedError, UnknownPermissionError } from './rbac.errors.js';
 import { RoleRepository } from './role.repository.js';
 import { PermissionCacheStore } from './stores/permission-cache.store.js';

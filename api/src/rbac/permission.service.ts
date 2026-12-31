@@ -45,7 +45,7 @@ export class PermissionService {
 
   async getPermissions() {
     const permissionRecords = await this.permissionRepo.findAllPermissions()
-    return permissionRecords
+    return {permissions: permissionRecords}
   }
 
 }
