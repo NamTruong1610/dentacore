@@ -163,8 +163,8 @@ export class RoleRepository {
     return { roles, total }
   }
 
-  async findRolePermissions(roleId: string) {
-    return this.txHost.tx.role.findMany({
+  async findRoleWithPermissions(roleId: string) {
+    return this.txHost.tx.role.findFirst({
       where: {
         id: roleId,
         deletedAt: null
@@ -172,7 +172,7 @@ export class RoleRepository {
       select: {
         rolePermissions: {
           select: {
-            permission: true
+            permission: { select: { id: true, action: true, target: true, description: true } }
           }
         },
         id: true,

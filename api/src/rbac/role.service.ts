@@ -37,7 +37,10 @@ export class RoleService {
   }
 
   async getRoleWithPermissions(roleId: string) {
-    return await this.roleRepo.findRolePermissions(roleId)
+    const role = await this.roleRepo.findRoleWithPermissions(roleId)
+    if (!role) throw new RoleNotFoundError()
+    const { rolePermissions, ...rest } = role
+    return { ...rest, permissions: rolePermissions.map(rp => rp.permission) }
   }
 
   async createRole(createRoleDto: CreateRoleDto) {
