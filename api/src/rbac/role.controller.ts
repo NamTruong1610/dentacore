@@ -27,6 +27,15 @@ export class RoleController {
     return this.roleService.createRole(createRoleDto)
   }
 
+  @RequirePermission('READ', 'ROLE')
+  @Get('roles/:id')
+  @HttpCode(HttpStatus.OK)
+  async getRole(
+    @Param('id', ParseUUIDPipe ) id: string,
+  ) {
+    return this.roleService.getRoleWithPermissions(id)
+  }
+
   @RequirePermission('UPDATE', 'ROLE')
   @Patch('roles/:id')
   @HttpCode(HttpStatus.OK)

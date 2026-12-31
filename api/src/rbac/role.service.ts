@@ -36,6 +36,10 @@ export class RoleService {
     }
   }
 
+  async getRoleWithPermissions(roleId: string) {
+    return await this.roleRepo.findRolePermissions(roleId)
+  }
+
   async createRole(createRoleDto: CreateRoleDto) {
     await this.txHost.withTransaction(
       async () => {

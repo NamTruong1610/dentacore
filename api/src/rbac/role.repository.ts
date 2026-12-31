@@ -163,6 +163,28 @@ export class RoleRepository {
     return { roles, total }
   }
 
+  async findRolePermissions(roleId: string) {
+    return this.txHost.tx.role.findMany({
+      where: {
+        id: roleId,
+        deletedAt: null
+      },
+      select: {
+        rolePermissions: {
+          select: {
+            permission: true
+          }
+        },
+        id: true,
+        name: true,
+        description: true,
+        updatedAt: true,
+        createdAt: true,
+        isSystem: true
+      }
+    })
+  }
+
   async hasSystemRole(employeeId: string) {
     const count = await this.txHost.tx.employeeRole.count({
       where: { employeeId, role: { isSystem: true, deletedAt: null } }
