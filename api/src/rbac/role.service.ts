@@ -15,7 +15,6 @@ export class RoleService {
   constructor(
     private readonly roleRepo: RoleRepository,
     private readonly permissionStore: PermissionCacheStore,
-    private readonly permissionService: PermissionService,
     private readonly txHost: TransactionHost<TransactionalAdapterPrisma<PrismaService>>
   ) { }
 

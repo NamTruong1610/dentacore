@@ -43,5 +43,8 @@ export class PermissionService {
     return new Set<string>(permKeys)
   }
 
+  async getPermissions() {
+    return await this.permissionRepo.findAllPermissions()
+  }
 
 }

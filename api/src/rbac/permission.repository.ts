@@ -31,4 +31,13 @@ export class PermissionRepository {
     });
   }
 
+  async findAllPermissions() {
+    return this.txHost.tx.permission.findMany({
+      select: {
+        action: true,
+        target: true,
+        description: true
+      }
+    })
+  }
 }

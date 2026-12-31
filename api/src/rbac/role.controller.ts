@@ -6,10 +6,14 @@ import { UpdateRoleDto } from "./dto/update-role.dto.js"
 import { RoleService } from "./role.service.js"
 import { DeleteRolesDto } from "./dto/delete-roles.dto.js"
 import { ListRolesDto } from "./dto/list-roles.dto.js"
+import { PermissionService } from "./permission.service.js"
 
 @Controller('admin')
 export class RoleController {
-  constructor(private readonly roleService: RoleService) {}
+  constructor(
+    private readonly roleService: RoleService,
+    private readonly permissionService: PermissionService
+  ) {}
 
   @RequirePermission('READ', 'ROLE')
   @Get('roles')
@@ -18,6 +22,13 @@ export class RoleController {
     @Query() listRolesDto: ListRolesDto
   ) {
     return this.roleService.listRoles(listRolesDto)
+  }
+
+  @RequirePermission('READ', 'PERMISSION')
+  @Get('permissions')
+  @HttpCode(HttpStatus.OK)
+  async getPermissions() {
+    return this.permissionService.getPermissions()
   }
   
   @RequirePermission('CREATE', 'ROLE')
