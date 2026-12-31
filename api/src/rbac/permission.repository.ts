@@ -34,10 +34,12 @@ export class PermissionRepository {
   async findAllPermissions() {
     return this.txHost.tx.permission.findMany({
       select: {
+        id: true,
         action: true,
         target: true,
         description: true
-      }
+      },
+      orderBy: [{ target: 'asc' }, { action: 'asc' }]
     })
   }
 }
